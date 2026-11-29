@@ -6,10 +6,7 @@ import com.cafeproject.global.rsData.RsData;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -26,5 +23,11 @@ public class OrderController {
     getMyOrders(@RequestParam @Email String email) {
         return new RsData<>(HttpStatus.OK, "내 주문 목록 조회 성공",
                 orderService.getMyOrders(email));
+    }
+
+    // 주문 상세 조회 : GET/api/orders/{id}
+    @GetMapping("/{id}")
+    public RsData<OrderResponse> getOrder(@PathVariable Long id) {
+        return new RsData<>(HttpStatus.OK, "주문 상세 조회 성공", orderService.getOrder(id));
     }
 }
