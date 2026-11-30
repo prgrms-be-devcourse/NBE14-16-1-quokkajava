@@ -328,4 +328,47 @@ class AdminProductControllerTest {
 
         assertTrue(productService.findById(product.getId()).getOnSale());
     }
+
+    @Test
+    @DisplayName("상품 판매 상태 변경, 본문 없음 - 400 에러")
+    void t13() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                patch("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+        ).andDo(print());
+
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+        resultActions.andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.statusCode").value(error.getStatus().value()))
+                .andExpect(jsonPath("$.code").value(error.getCode()))
+                .andExpect(jsonPath("$.message").value(error.getMessage()));
+
+        assertTrue(productService.findById(product.getId()).getOnSale());
+    }
+
+    @Test
+    @DisplayName("상품 생성, 잘못된 JSON 형식 - 400 에러")
+    void t14() throws Exception {
+        ResultActions resultActions = mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                          {
+                            "name": "new coffee",
+                            "price":
+                          """)
+        ).andDo(print());
+
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+        resultActions.andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.statusCode").value(error.getStatus().value()))
+                .andExpect(jsonPath("$.code").value(error.getCode()))
+                .andExpect(jsonPath("$.message").value(error.getMessage()));
+
+        assertEquals(4, productService.count());
+    }
 }

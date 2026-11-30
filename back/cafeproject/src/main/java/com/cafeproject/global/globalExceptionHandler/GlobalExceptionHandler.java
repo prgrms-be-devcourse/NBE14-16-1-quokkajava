@@ -2,6 +2,7 @@ package com.cafeproject.global.globalExceptionHandler;
 
 import com.cafeproject.global.rsData.RsData;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -36,6 +37,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(errorCode.getStatus())
                 .body(RsData.fail(errorCode, errors));
+    }
+
+    // 요청 본문을 읽을 수 없음 (본문 없음, JSON 문법 오류, 필드 타입 불일치 등)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<RsData<Void>> handleNotReadable(HttpMessageNotReadableException e) {
+        return toResponse(CommonError.INVALID_INPUT_VALUE);
     }
 
     // 필수 쿼리 파라미터 누락
