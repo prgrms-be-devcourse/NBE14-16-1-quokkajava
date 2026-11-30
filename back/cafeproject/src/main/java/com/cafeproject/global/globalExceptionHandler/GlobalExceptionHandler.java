@@ -2,6 +2,9 @@ package com.cafeproject.global.globalExceptionHandler;
 
 import com.cafeproject.global.rsData.RsData;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -89,6 +92,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<RsData<Void>> handleNoResource(NoResourceFoundException e) {
         return toResponse(CommonError.NOT_FOUND);
+    }
+
+    // 동시 요청 충돌: 409로 알려서 클라이언트가 다시 시도할 수 있게 한다 (500이 아니라)
+    // - DataIntegrityViolationException: 유니크 제약 위반 등 (예: 같은 주문 상품 줄이 동시에 생김)
+    // - OptimisticLockingFailureException: 같은 데이터를 다른 요청이 먼저 고침 (@Version)
+    // - IncorrectResultSizeDataAccessException: 1건이어야 할 조회가 여러 건 (동시 생성으로 중복된 경우)
+    @ExceptionHandler({
+            DataIntegrityViolationException.class,
+            OptimisticLockingFailureException.class,
+            IncorrectResultSizeDataAccessException.class
+    })
+    public ResponseEntity<RsData<Void>> handleConflict(Exception e) {
+        log.warn("동시 요청 충돌: {}", e.getClass().getSimpleName(), e);
+        return toResponse(CommonError.CONFLICT);
     }
 
     // 그 외 예상하지 못한 모든 예외
