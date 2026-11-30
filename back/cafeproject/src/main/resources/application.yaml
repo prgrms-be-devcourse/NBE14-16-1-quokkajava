@@ -18,8 +18,5 @@ spring:
         format_sql: true
         highlight_sql: true
         use_sql_comments: true
-logging:
-  level:
-    org.hibernate.orm.jdbc.bind: TRACE
-    org.hibernate.orm.jdbc.extract: TRACE
-    org.springframework.transaction.interceptor: TRACE
+# 쿼리 값까지 찍는 TRACE 로그는 개발(dev) 프로필에만 둔다 (application-dev.yaml)
+# 기본 설정에 두면 주문 이메일·주소 같은 개인정보가 모든 환경의 로그에 남는다
