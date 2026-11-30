@@ -1,7 +1,10 @@
 package com.cafeproject.domain.order.service;
 
 import com.cafeproject.domain.order.dto.OrderResponse;
+import com.cafeproject.domain.order.entity.Order;
+import com.cafeproject.domain.order.exception.OrderError;
 import com.cafeproject.domain.order.repository.OrderRepository;
+import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +23,13 @@ public class OrderService {
         return orderRepository.findAllByEmailOrderByDeliveryDateDesc(email).stream()
                 .map(OrderResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public OrderResponse getOrder(Long id) {
+        Order order = orderRepository.findWithItemsById(id).orElseThrow(() ->
+                new BusinessException(OrderError.ORDER_NOT_FOUND));
+        return OrderResponse.from(order);
     }
 
 }
