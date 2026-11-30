@@ -26,6 +26,7 @@ public class ResponseAspect {
                     @annotation(org.springframework.web.bind.annotation.GetMapping) ||
                     @annotation(org.springframework.web.bind.annotation.PostMapping) ||
                     @annotation(org.springframework.web.bind.annotation.PutMapping) ||
+                    @annotation(org.springframework.web.bind.annotation.PatchMapping) ||
                     @annotation(org.springframework.web.bind.annotation.DeleteMapping) ||
                     @annotation(org.springframework.web.bind.annotation.RequestMapping)
                 )
