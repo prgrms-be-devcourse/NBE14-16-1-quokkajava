@@ -18,3 +18,114 @@ GET http://localhost:8080/api/orders/999
 
 ### 7. 주문 상세 조회 - id가 숫자가 아님 (400, code 5)
 GET http://localhost:8080/api/orders/abc
+
+### ── 주문 생성 (POST /api/orders) ──
+### 준비: 8~10번을 먼저 실행해 상품을 만들고, 응답의 id를 아래 productId에 맞춰 주세요.
+
+### 8. [준비] 판매 중 상품 A 등록
+POST http://localhost:8080/api/admin/products
+Content-Type: application/json
+
+{ "name": "주문테스트 원두 A", "price": 5000 }
+
+### 9. [준비] 판매 중 상품 B 등록
+POST http://localhost:8080/api/admin/products
+Content-Type: application/json
+
+{ "name": "주문테스트 원두 B", "price": 5500 }
+
+### 10. [준비] 판매 중지 상품 C 등록
+POST http://localhost:8080/api/admin/products
+Content-Type: application/json
+
+{ "name": "주문테스트 원두 C", "price": 6000, "onSale": false }
+
+### 11. 주문 생성 - 새 주문 (201, merged: false)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "06236",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 2, "quantity": 1 }
+  ]
+}
+
+### 12. 주문 생성 - 같은 이메일·주소로 다시 주문 → 합치기 (200, merged: true, 상품 1은 수량 3)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "06236",
+  "items": [
+    { "productId": 1, "quantity": 1 }
+  ]
+}
+
+### 13. 주문 생성 - 주소가 다르면 새 주문 (201, merged: false)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 마포구 월드컵로 1",
+  "zipcode": "03900",
+  "items": [
+    { "productId": 1, "quantity": 1 }
+  ]
+}
+
+### 14. 주문 생성 - 없는 상품 (404, code 201)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "06236",
+  "items": [
+    { "productId": 999, "quantity": 1 }
+  ]
+}
+
+### 15. 주문 생성 - 판매 중지 상품 (400, code 102)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "06236",
+  "items": [
+    { "productId": 3, "quantity": 1 }
+  ]
+}
+
+### 16. 주문 생성 - 입력값 검증 실패 (400, code 3: 이메일 형식, 우편번호 4자리, 수량 0)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "wrong",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "1234",
+  "items": [
+    { "productId": 1, "quantity": 0 }
+  ]
+}
+
+### 17. 주문 생성 - 상품 없이 주문 (400, code 3)
+POST http://localhost:8080/api/orders
+Content-Type: application/json
+
+{
+  "email": "order@example.com",
+  "address": "서울시 강남구 테헤란로 1",
+  "zipcode": "06236",
+  "items": []
+}
