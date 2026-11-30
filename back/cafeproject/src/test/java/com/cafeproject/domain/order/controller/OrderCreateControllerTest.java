@@ -202,6 +202,42 @@ class OrderCreateControllerTest {
                 .andExpect(jsonPath("$.data[0].field").value("items"));
     }
 
+    // ===== 실패: 수량·금액 한도 =====
+
+    @Test
+    @DisplayName("수량이 999개를 넘으면 400, code 3, 어떤 필드인지 알려 준다")
+    void createOrder_quantityOverMax() throws Exception {
+        order(ADDRESS, ZIPCODE, item(beanA, 1000))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("3"))
+                .andExpect(jsonPath("$.data[0].field").value("items[0].quantity"));
+    }
+
+    @Test
+    @DisplayName("합친 수량이 999개를 넘으면 400, code 104, 기존 주문은 그대로")
+    void createOrder_mergedQuantityOverMax() throws Exception {
+        long orderId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 999)));
+
+        order(ADDRESS, ZIPCODE, item(beanA, 1))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("104"));
+
+        em.clear();
+        Order saved = orderRepository.findById(orderId).orElseThrow();
+        assertThat(saved.getItems().getFirst().getQuantity()).isEqualTo(999);
+    }
+
+    @Test
+    @DisplayName("총액이 int 범위를 넘으면 음수로 저장하지 않고 400, code 105")
+    void createOrder_totalPriceOverflow() throws Exception {
+        Product expensive = productRepository.save(
+                Product.create("아주 비싼 원두", null, null, null, 2_000_000_000, true));
+
+        order(ADDRESS, ZIPCODE, item(expensive, 2))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("105"));
+    }
+
     // ===== 도우미 =====
 
     private ResultActions order(String address, String zipcode, String... items) throws Exception {

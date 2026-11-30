@@ -1,7 +1,10 @@
 package com.cafeproject.domain.order.dto;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+
+import com.cafeproject.domain.order.entity.OrderItem;
 
 import static com.cafeproject.domain.order.dto.OrderValidationMessage.*;
 
@@ -13,6 +16,7 @@ public record OrderItemRequest(
 
         @NotNull(message = QUANTITY_REQUIRED)
         @Positive(message = QUANTITY_POSITIVE)
+        @Max(value = OrderItem.MAX_QUANTITY, message = QUANTITY_MAX)
         Integer quantity
 ) {
 }
