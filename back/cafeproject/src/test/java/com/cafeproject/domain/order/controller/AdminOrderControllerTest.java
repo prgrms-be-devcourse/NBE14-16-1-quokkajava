@@ -165,7 +165,7 @@ public class AdminOrderControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                            "nextStatus": "PREPARING"
+                                            "status": "PREPARING"
                                         }
                                         """)
                 )
@@ -198,7 +198,7 @@ public class AdminOrderControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                            "nextStatus": "SHIPPING"
+                                            "status": "SHIPPING"
                                         }
                                         """)
                 )
@@ -225,7 +225,7 @@ public class AdminOrderControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                            "nextStatus": "PREPARING"
+                                            "status": "PREPARING"
                                         }
                                         """)
                 )
@@ -272,7 +272,7 @@ public class AdminOrderControllerTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
-                                            "nextStatus": "ABC"
+                                            "status": "ABC"
                                         }
                                         """)
                 )
