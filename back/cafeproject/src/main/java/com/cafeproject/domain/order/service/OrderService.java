@@ -50,6 +50,7 @@ public class OrderService {
                 .toList();
     }
 
+    @Transactional
     public Order save(Order order) {
         return orderRepository.save(order);
     }
@@ -95,5 +96,14 @@ public class OrderService {
             throw new BusinessException(OrderError.PRODUCT_NOT_ON_SALE);
         }
         return product;
+    }
+  
+    @Transactional
+    public OrderResponse changeStatus(long id, OrderStatus status) {
+        Order order = orderRepository.findWithItemsById(id).orElseThrow(() ->
+                new BusinessException(OrderError.ORDER_NOT_FOUND));
+        order.changeStatus(status);
+
+        return OrderResponse.from(order);
     }
 }
