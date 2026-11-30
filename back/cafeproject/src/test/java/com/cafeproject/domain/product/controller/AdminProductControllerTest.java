@@ -245,4 +245,58 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.code").value(error.getCode()))
                 .andExpect(jsonPath("$.message").value(error.getMessage()));
     }
+
+    @Test
+    @DisplayName("상품 판매 중지 (PATCH onSale=false) - 204")
+    void t9() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                patch("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("false")
+        ).andDo(print());
+
+        resultActions.andExpect(status().isNoContent())
+                .andExpect(handler().handlerType(AdminProductController.class))
+                .andExpect(handler().methodName("modify"));
+
+        assertFalse(productService.findById(product.getId()).getOnSale());
+    }
+
+    @Test
+    @DisplayName("상품 판매 재개 (PATCH onSale=true) - 204")
+    void t10() throws Exception {
+        Product product = productService.findLatest();
+        productService.modify(product, false);
+
+        ResultActions resultActions = mvc.perform(
+                patch("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("true")
+        ).andDo(print());
+
+        resultActions.andExpect(status().isNoContent());
+
+        assertTrue(productService.findById(product.getId()).getOnSale());
+    }
+
+    @Test
+    @DisplayName("상품 판매 상태 변경, 없는 id - 404 에러")
+    void t11() throws Exception {
+        long notExistId = productService.findLatest().getId() + 1;
+
+        ResultActions resultActions = mvc.perform(
+                patch("/api/admin/products/%d".formatted(notExistId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("false")
+        ).andDo(print());
+
+        ProductError error = ProductError.NOT_FOUND;
+
+        resultActions.andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.statusCode").value(error.getStatus().value()))
+                .andExpect(jsonPath("$.code").value(error.getCode()))
+                .andExpect(jsonPath("$.message").value(error.getMessage()));
+    }
 }
