@@ -70,21 +70,23 @@ public class AdminOrderControllerTest {
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
                 .andExpect(handler().methodName("getItems"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(orders.size()));
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("주문 목록 조회 성공"))
+                .andExpect(jsonPath("$.data.length()").value(orders.size()));
 
         for (int i = 0; i < orders.size(); i++) {
             OrderResponse order = orders.get(i);
             resultActions
-                    .andExpect(jsonPath("$[%d].orderId".formatted(i)).value(order.orderId()))
-                    .andExpect(jsonPath("$[%d].email".formatted(i)).value(order.email()))
-                    .andExpect(jsonPath("$[%d].address".formatted(i)).value(order.address()))
-                    .andExpect(jsonPath("$[%d].zipcode".formatted(i)).value(order.zipcode()))
-                    .andExpect(jsonPath("$[%d].status".formatted(i)).value(order.status().name()))
-                    .andExpect(jsonPath("$[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
-                    .andExpect(jsonPath("$[%d].totalPrice".formatted(i)).value(order.totalPrice()))
-                    .andExpect(jsonPath("$[%d].items.length()".formatted(i)).value(order.items().size()))
-                    .andExpect(jsonPath("$[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
-                    .andExpect(jsonPath("$[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
+                    .andExpect(jsonPath("$.data[%d].orderId".formatted(i)).value(order.orderId()))
+                    .andExpect(jsonPath("$.data[%d].email".formatted(i)).value(order.email()))
+                    .andExpect(jsonPath("$.data[%d].address".formatted(i)).value(order.address()))
+                    .andExpect(jsonPath("$.data[%d].zipcode".formatted(i)).value(order.zipcode()))
+                    .andExpect(jsonPath("$.data[%d].status".formatted(i)).value(order.status().name()))
+                    .andExpect(jsonPath("$.data[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
+                    .andExpect(jsonPath("$.data[%d].totalPrice".formatted(i)).value(order.totalPrice()))
+                    .andExpect(jsonPath("$.data[%d].items.length()".formatted(i)).value(order.items().size()))
+                    .andExpect(jsonPath("$.data[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+                    .andExpect(jsonPath("$.data[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
         }
     }
 
@@ -104,25 +106,27 @@ public class AdminOrderControllerTest {
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
                 .andExpect(handler().methodName("getItem"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.orderId").value(order.orderId()))
-                .andExpect(jsonPath("$.email").value(order.email()))
-                .andExpect(jsonPath("$.address").value(order.address()))
-                .andExpect(jsonPath("$.zipcode").value(order.zipcode()))
-                .andExpect(jsonPath("$.status").value(order.status().name()))
-                .andExpect(jsonPath("$.deliveryDate").value(order.deliveryDate().toString()))
-                .andExpect(jsonPath("$.totalPrice").value(order.totalPrice()))
-                .andExpect(jsonPath("$.createdAt").value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
-                .andExpect(jsonPath("$.updatedAt").value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))))
-                .andExpect(jsonPath("$.items.length()").value(order.items().size()));
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("주문 상세 조회 성공"))
+                .andExpect(jsonPath("$.data.orderId").value(order.orderId()))
+                .andExpect(jsonPath("$.data.email").value(order.email()))
+                .andExpect(jsonPath("$.data.address").value(order.address()))
+                .andExpect(jsonPath("$.data.zipcode").value(order.zipcode()))
+                .andExpect(jsonPath("$.data.status").value(order.status().name()))
+                .andExpect(jsonPath("$.data.deliveryDate").value(order.deliveryDate().toString()))
+                .andExpect(jsonPath("$.data.totalPrice").value(order.totalPrice()))
+                .andExpect(jsonPath("$.data.createdAt").value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+                .andExpect(jsonPath("$.data.updatedAt").value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))))
+                .andExpect(jsonPath("$.data.items.length()").value(order.items().size()));
 
         for (int i = 0; i < order.items().size(); i++) {
             OrderItemResponse item = order.items().get(i);
             resultActions
-                    .andExpect(jsonPath("$.items[%d].orderItemId".formatted(i)).value(item.orderItemId()))
-                    .andExpect(jsonPath("$.items[%d].productId".formatted(i)).value(item.productId()))
-                    .andExpect(jsonPath("$.items[%d].productName".formatted(i)).value(item.productName()))
-                    .andExpect(jsonPath("$.items[%d].quantity".formatted(i)).value(item.quantity()))
-                    .andExpect(jsonPath("$.items[%d].unitPrice".formatted(i)).value(item.unitPrice()));
+                    .andExpect(jsonPath("$.data.items[%d].orderItemId".formatted(i)).value(item.orderItemId()))
+                    .andExpect(jsonPath("$.data.items[%d].productId".formatted(i)).value(item.productId()))
+                    .andExpect(jsonPath("$.data.items[%d].productName".formatted(i)).value(item.productName()))
+                    .andExpect(jsonPath("$.data.items[%d].quantity".formatted(i)).value(item.quantity()))
+                    .andExpect(jsonPath("$.data.items[%d].unitPrice".formatted(i)).value(item.unitPrice()));
         }
     }
 
