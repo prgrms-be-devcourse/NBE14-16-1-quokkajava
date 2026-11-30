@@ -60,7 +60,7 @@ class OrderControllerTest {
     @Test
     @DisplayName("없는 주문 id로 조회하면 404, code 101")
     void getOrder_notFound() throws Exception {
-        mvc.perform(get("/api/orders/999"))
+        mvc.perform(get("/api/orders/999").param("email", "a@example.com"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("101"));
     }
@@ -68,7 +68,7 @@ class OrderControllerTest {
     @Test
     @DisplayName("id가 숫자가 아니면 400, code 5")
     void getOrder_invalidId() throws Exception {
-        mvc.perform(get("/api/orders/abc"))
+        mvc.perform(get("/api/orders/abc").param("email", "a@example.com"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("5"));
     }

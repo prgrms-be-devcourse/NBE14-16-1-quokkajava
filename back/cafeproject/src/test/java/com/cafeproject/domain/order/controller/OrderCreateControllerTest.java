@@ -27,6 +27,7 @@ import java.time.ZonedDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -200,6 +201,48 @@ class OrderCreateControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("3"))
                 .andExpect(jsonPath("$.data[0].field").value("items"));
+    }
+
+    // ===== 고객 주문 상세 조회: 본인 확인 =====
+
+    @Test
+    @DisplayName("주문한 이메일로 상세 조회하면 200과 주문 내용을 준다")
+    void getMyOrder_sameEmail() throws Exception {
+        long orderId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 2)));
+
+        mvc.perform(get("/api/orders/" + orderId).param("email", EMAIL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.orderId").value(orderId))
+                .andExpect(jsonPath("$.data.email").value(EMAIL));
+    }
+
+    @Test
+    @DisplayName("이메일 대소문자만 다르면 본인으로 보고 200")
+    void getMyOrder_emailCaseInsensitive() throws Exception {
+        long orderId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 1)));
+
+        mvc.perform(get("/api/orders/" + orderId).param("email", EMAIL.toUpperCase()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("다른 사람 이메일로 조회하면 없는 주문과 똑같이 404, code 101")
+    void getMyOrder_otherEmail() throws Exception {
+        long orderId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 1)));
+
+        mvc.perform(get("/api/orders/" + orderId).param("email", "other@example.com"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("101"));
+    }
+
+    @Test
+    @DisplayName("이메일 없이 상세 조회하면 400, code 6")
+    void getMyOrder_missingEmail() throws Exception {
+        long orderId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 1)));
+
+        mvc.perform(get("/api/orders/" + orderId))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("6"));
     }
 
     // ===== 도우미 =====

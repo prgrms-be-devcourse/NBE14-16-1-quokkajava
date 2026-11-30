@@ -35,6 +35,16 @@ public class OrderService {
                 .toList();
     }
 
+    // 고객용 주문 상세: 이메일이 다르면 "없는 주문"과 똑같이 404로 응답한다
+    // (403으로 구분하면 그 id의 주문이 존재한다는 사실이 드러나기 때문)
+    @Transactional(readOnly = true)
+    public OrderResponse getMyOrder(Long id, String email) {
+        Order order = orderRepository.findWithItemsById(id)
+                .filter(found -> found.getEmail().equalsIgnoreCase(email.trim()))
+                .orElseThrow(() -> new BusinessException(OrderError.ORDER_NOT_FOUND));
+        return OrderResponse.from(order);
+    }
+
     @Transactional(readOnly = true)
     public OrderResponse getOrder(Long id) {
         Order order = orderRepository.findWithItemsById(id).orElseThrow(() ->
