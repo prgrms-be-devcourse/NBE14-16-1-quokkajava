@@ -122,8 +122,7 @@ public class AdminProductController {
                 null
         );
     }
-
-
+    /*
     @DeleteMapping("/{id}")
     @Transactional
     @Operation(summary = "삭제")
@@ -137,5 +136,6 @@ public class AdminProductController {
                 ,null
         );
     }
+    */
 
 }
