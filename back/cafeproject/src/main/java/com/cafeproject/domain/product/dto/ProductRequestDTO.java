@@ -1,6 +1,5 @@
 package com.cafeproject.domain.product.dto;
 
-import com.cafeproject.domain.product.entity.Product;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.URL;
 
@@ -25,17 +24,6 @@ public record ProductRequestDTO(
 
         Boolean onSale
 ) {
-    public ProductRequestDTO(Product product) {
-        this(
-                product.getName(),
-                product.getOrigin(),
-                product.getDescription(),
-                product.getImageUrl(),
-                product.getPrice(),
-                product.isOnSale()
-        );
-    }
-
     // onSale을 보내지 않으면 판매 중(true)으로 생성
     public boolean onSaleOrDefault() {
         return onSale == null || onSale;
