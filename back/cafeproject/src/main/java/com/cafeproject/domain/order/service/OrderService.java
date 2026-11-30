@@ -32,4 +32,11 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
+    public List<Order> findAll() {
+        return orderRepository.findAll();
+    }
+
+    public Order save(Order order) {
+        return orderRepository.save(order);
+    }
 }
