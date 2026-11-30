@@ -53,11 +53,23 @@ public class GlobalExceptionHandler {
         return toResponse(CommonError.MISSING_PARAMETER);
     }
 
-    // @RepuestParam, @PathVariable 검증 실패 (예: @Email, @NotBlank)
+    // @RequestParam, @PathVariable 검증 실패 (예: @Email, @NotBlank)
+    // @Valid 실패와 같은 형식으로 어떤 파라미터가 왜 틀렸는지 data에 담는다 (#162)
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<RsData<Void>>
+    public ResponseEntity<RsData<List<FieldErrorDetail>>>
     handleMethodValidation(HandlerMethodValidationException e) {
-        return toResponse(CommonError.INVALID_INPUT_VALUE);
+        List<FieldErrorDetail> errors = e.getParameterValidationResults()
+                .stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> new FieldErrorDetail(
+                                result.getMethodParameter().getParameterName(),
+                                error.getDefaultMessage())))
+                .toList();
+
+        ErrorType errorCode = CommonError.INVALID_INPUT_VALUE;
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(RsData.fail(errorCode, errors));
     }
 
     // 타입 불일치 (예: /api/orders/abc)
