@@ -93,7 +93,7 @@ Content-Type: application/json
   ]
 }
 
-### 15. 주문 생성 - 판매 중지 상품 (400, code 102)
+### 15. 주문 생성 - 판매 중지 상품 (400, code 103)
 POST http://localhost:8080/api/orders
 Content-Type: application/json
 
