@@ -13,6 +13,7 @@ public final class OrderValidationMessage {
     public static final String PRODUCT_ID_REQUIRED = "상품 id는 필수입니다.";
     public static final String QUANTITY_REQUIRED = "수량은 필수입니다.";
     public static final String QUANTITY_POSITIVE = "수량은 1 이상이어야 합니다.";
+    public static final String QUANTITY_MAX = "수량은 999개 이하여야 합니다.";
 
     private OrderValidationMessage() {}
 }

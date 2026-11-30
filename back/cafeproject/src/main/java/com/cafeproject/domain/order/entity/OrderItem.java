@@ -1,6 +1,8 @@
 package com.cafeproject.domain.order.entity;
 
+import com.cafeproject.domain.order.exception.OrderError;
 import com.cafeproject.domain.product.entity.Product;
+import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import com.cafeproject.global.jpa.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,6 +27,9 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderItem extends BaseEntity {
+
+    // 한 주문에 한 상품을 담을 수 있는 최대 수량 (요청 검증 @Max와 합치기 누적 검사에 같이 쓴다)
+    public static final int MAX_QUANTITY = 999;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_id")
@@ -51,14 +56,18 @@ public class OrderItem extends BaseEntity {
         return item;
     }
 
-    // 합치기: 같은 상품을 또 담으면 수량만 더한다
+    // 합치기: 같은 상품을 또 담으면 수량만 더한다 (합친 수량도 최대 수량을 넘을 수 없다)
     void increaseQuantity(int amount) {
-        this.quantity += amount;
+        int increased = this.quantity + amount;
+        if (increased > MAX_QUANTITY) {
+            throw new BusinessException(OrderError.QUANTITY_LIMIT_EXCEEDED);
+        }
+        this.quantity = increased;
     }
 
-    // 이 줄의 금액 = 주문 당시 가격 × 수량
+    // 이 줄의 금액 = 주문 당시 가격 × 수량 (int 범위를 넘으면 음수가 되지 않도록 예외)
     public int getSubtotal() {
-        return unitPrice * quantity;
+        return Math.multiplyExact(unitPrice, quantity);
     }
 
     // 같은 상품인지 비교 (아직 저장 전이라 id가 없을 수 있어 객체 비교도 함께)

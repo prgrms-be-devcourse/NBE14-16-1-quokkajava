@@ -86,10 +86,15 @@ public class Order extends BaseEntity {
         return Collections.unmodifiableList(items);
     }
 
+    // 총액이 int 범위를 넘으면 음수로 저장되지 않도록 400으로 막는다
     private void recalculateTotalPrice() {
-        this.totalPrice = items.stream()
-                .mapToInt(OrderItem::getSubtotal)
-                .sum();
+        try {
+            this.totalPrice = items.stream()
+                    .mapToInt(OrderItem::getSubtotal)
+                    .reduce(0, Math::addExact);
+        } catch (ArithmeticException e) {
+            throw new BusinessException(OrderError.TOTAL_PRICE_TOO_LARGE);
+        }
     }
 
     //관리자 주문 상태변경
