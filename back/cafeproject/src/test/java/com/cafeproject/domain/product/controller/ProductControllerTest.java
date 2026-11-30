@@ -31,7 +31,7 @@ class ProductControllerTest {
 
     @BeforeEach
     void setUp() {
-        productService.truncate();
+        productService.deleteAllInBatch();
 
         for (int i = 0; i < 4; i++) {
             ProductRequestDTO testData = new ProductRequestDTO(

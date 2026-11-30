@@ -46,10 +46,18 @@ public class ProductService {
         return productRepository.findByName(name);
     }
 
+    /**
+     * 서비스에서 삭제하는 삭제는 비공개 처리로 이걸 사용해서는 안되고 이건 명세서 범위 밖
+     * @param post
+     */
     public void delete(Product post) {
         productRepository.delete(post);
     }
 
+    /**
+     * 서비스에서 삭제하는 삭제는 비공개 처리로 이걸 사용해서는 안되고 이건 명세서 범위 밖
+     * @param id
+     */
     public void deleteById(Long id) {
         productRepository.deleteById(id);
     }
@@ -92,10 +100,6 @@ public class ProductService {
         product.setOnSale(onSale);
     }
 
-    public void truncate() {
-        productRepository.truncateProductTable();
-    }
-
     public Product findLatest() {
         Optional<Product> product = productRepository.findFirstByOrderByIdDesc();
         if(product.isEmpty()){
@@ -112,5 +116,9 @@ public class ProductService {
         }
         Product _product = product.get();
         return new CustomerProductDTO(_product);
+    }
+
+    public void deleteAllInBatch() {
+        productRepository.deleteAllInBatch();
     }
 }
