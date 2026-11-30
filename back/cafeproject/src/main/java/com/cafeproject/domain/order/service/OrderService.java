@@ -47,7 +47,11 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse changeStatus(long id, OrderStatus status) {
-        return null;
+    public OrderResponse changeStatus(long id, OrderStatus nextStatus) {
+        Order order = orderRepository.findWithItemsById(id).orElseThrow(() ->
+                new BusinessException(OrderError.ORDER_NOT_FOUND));
+        order.changeStatus(nextStatus);
+
+        return OrderResponse.from(order);
     }
 }

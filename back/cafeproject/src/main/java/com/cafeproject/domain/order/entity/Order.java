@@ -1,6 +1,8 @@
 package com.cafeproject.domain.order.entity;
 
+import com.cafeproject.domain.order.exception.OrderError;
 import com.cafeproject.domain.product.entity.Product;
+import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import com.cafeproject.global.jpa.entity.BaseEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -88,5 +90,14 @@ public class Order extends BaseEntity {
         this.totalPrice = items.stream()
                 .mapToInt(OrderItem::getSubtotal)
                 .sum();
+    }
+
+    //관리자 주문 상태변경
+    public void changeStatus(OrderStatus next){
+        if(!this.status.canStatusBeChanged(next)){
+            throw new BusinessException(OrderError.INVALID_STATUS_TRANSITION);
+        }
+
+        this.status = next;
     }
 }

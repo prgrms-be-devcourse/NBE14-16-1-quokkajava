@@ -10,11 +10,11 @@ public enum OrderStatus {
     CANCELED;     // 취소
 
     //관리자 주문 상태변경 로직
-    public boolean canStatusBeChanged(OrderStatus status){
+    public boolean canStatusBeChanged(OrderStatus next){
         return switch(this) {
-            case ORDERED -> status == PREPARING || status == CANCELED;
-            case PREPARING -> status == SHIPPING || status == CANCELED;
-            case SHIPPING -> status == DELIVERED;
+            case ORDERED -> next == PREPARING || next == CANCELED;
+            case PREPARING -> next == SHIPPING || next == CANCELED;
+            case SHIPPING -> next == DELIVERED;
             case DELIVERED, CANCELED -> false;
         };
     }

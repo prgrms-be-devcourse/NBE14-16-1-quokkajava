@@ -45,20 +45,20 @@ public class ApiAdminOrderController {
     //상태변경 req
     public record OrderModifyReqBody(
             @NotNull
-            OrderStatus status
+            OrderStatus nextStatus
     ){}
 
     //관리자 주문 상태변경
     @PatchMapping("/{id}")
     @Operation(summary = "상태 변경")
-    public RsData<OrderResponse> modify(
+    public RsData<OrderResponse> modifyStatus(
             @PathVariable long id,
             @RequestBody @Valid OrderModifyReqBody reqBody
     ){
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 상태 변경 성공",
-                orderService.changeStatus(id, reqBody.status())
+                orderService.changeStatus(id, reqBody.nextStatus())
         );
     }
 }
