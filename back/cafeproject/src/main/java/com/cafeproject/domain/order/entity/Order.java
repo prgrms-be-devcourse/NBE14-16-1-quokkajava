@@ -12,6 +12,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,10 @@ import java.util.List;
         indexes = {
                 @Index(name = "idx_orders_email_delivery_date", columnList = "email, delivery_date"),   // 합치기 조회용
                 @Index(name = "idx_orders_delivery_date_status", columnList = "delivery_date, status")  // 관리자 조회용
+        },
+        uniqueConstraints = {
+                // 합칠 수 있는(ORDERED) 주문은 같은 합치기 기준당 1건만: 동시에 주문이 들어와도 중복 주문이 생기지 않게 DB가 막는다
+                @UniqueConstraint(name = "uk_orders_merge_key", columnNames = "merge_key")
         }
 )
 @Getter
@@ -53,6 +58,11 @@ public class Order extends BaseEntity {
     @Column(nullable = false)
     private int totalPrice;
 
+    // 합치기 기준(이메일 + 배송일 + 우편번호 + 주소)을 한 줄로 묶은 값
+    // ORDERED일 때만 값이 있고, 준비 중·취소 등으로 바뀌면 null → 유니크 제약에서 빠진다 (null은 여러 개 허용)
+    @Column(name = "merge_key", length = 400)
+    private String mergeKey;
+
     // 주문 저장·삭제 시 주문 상품도 함께 (ERD: ON DELETE CASCADE), 목록에서 빠진 상품은 DB에서도 삭제
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> items = new ArrayList<>();
@@ -66,7 +76,12 @@ public class Order extends BaseEntity {
         order.deliveryDate = deliveryDate;
         order.status = OrderStatus.ORDERED;
         order.totalPrice = 0;
+        order.mergeKey = mergeKeyOf(email, deliveryDate, zipcode, address);
         return order;
+    }
+
+    private static String mergeKeyOf(String email, LocalDate deliveryDate, String zipcode, String address) {
+        return String.join("|", email, deliveryDate.toString(), zipcode, address);
     }
 
     // 상품 담기 (새 주문, 합치기 모두 사용): 같은 상품이면 수량 증가, 아니면 새 줄 추가 → 총액 다시 계산
@@ -99,5 +114,10 @@ public class Order extends BaseEntity {
         }
 
         this.status = next;
+
+        // 더 이상 합칠 수 없는 상태가 되면 합치기 기준에서 뺀다
+        if (next != OrderStatus.ORDERED) {
+            this.mergeKey = null;
+        }
     }
 }

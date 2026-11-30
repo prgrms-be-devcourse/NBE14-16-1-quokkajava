@@ -1,6 +1,7 @@
 package com.cafeproject.domain.order.controller;
 
 import com.cafeproject.domain.order.entity.Order;
+import com.cafeproject.domain.order.entity.OrderStatus;
 import com.cafeproject.domain.order.repository.OrderRepository;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
@@ -123,10 +124,9 @@ class OrderCreateControllerTest {
     @DisplayName("기존 주문이 이미 준비 중(PREPARING)이면 합치지 않고 새 주문 201")
     void createOrder_notMergedWhenPreparing() throws Exception {
         long firstId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 1)));
-        // 상태 변경 API(#138)가 아직 없어서 DB를 직접 바꾼다
-        em.createNativeQuery("UPDATE orders SET status = 'PREPARING' WHERE id = :id")
-                .setParameter("id", firstId)
-                .executeUpdate();
+        // 관리자 상태 변경과 같은 도메인 메서드로 바꾼다 (DB를 직접 고치면 합치기 기준(merge_key)이 정리되지 않음)
+        orderRepository.findById(firstId).orElseThrow().changeStatus(OrderStatus.PREPARING);
+        em.flush();
         em.clear();
 
         long secondId = orderIdOf(order(ADDRESS, ZIPCODE, item(beanA, 1))
