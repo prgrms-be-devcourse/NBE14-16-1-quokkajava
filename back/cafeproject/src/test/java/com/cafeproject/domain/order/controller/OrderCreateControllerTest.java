@@ -149,11 +149,11 @@ class OrderCreateControllerTest {
     }
 
     @Test
-    @DisplayName("판매 중지 상품이면 400, code 102")
+    @DisplayName("판매 중지 상품이면 400, code 103")
     void createOrder_productNotOnSale() throws Exception {
         order(ADDRESS, ZIPCODE, item(offSale, 1))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("102"));
+                .andExpect(jsonPath("$.code").value("103"));
     }
 
     @Test
@@ -163,7 +163,7 @@ class OrderCreateControllerTest {
 
         order(ADDRESS, ZIPCODE, item(beanA, 5), item(offSale, 1))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("102"));
+                .andExpect(jsonPath("$.code").value("103"));
 
         em.clear();
         Order saved = orderRepository.findWithItemsById(orderId).orElseThrow();
