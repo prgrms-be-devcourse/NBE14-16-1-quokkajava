@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum CommonError implements ErrorType {
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "8", "관리자 인증이 필요합니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "1", "서버 오류가 발생했습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "2", "요청한 리소스를 찾을 수 없습니다."),
     INVALID_INPUT_VALUE(HttpStatus.BAD_REQUEST, "3", "잘못된 입력값입니다."),

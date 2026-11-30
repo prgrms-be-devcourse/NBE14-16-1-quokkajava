@@ -23,3 +23,9 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
     org.hibernate.orm.jdbc.extract: TRACE
     org.springframework.transaction.interceptor: TRACE
+
+# 관리자 API 토큰: 설정하면 /api/admin/** 요청에 X-Admin-Token 헤더가 필요하다
+# 비워 두면(개발·테스트 기본값) 검사하지 않는다. 배포할 때는 환경변수 ADMIN_TOKEN을 꼭 넣는다
+app:
+  admin:
+    token: ${ADMIN_TOKEN:}
