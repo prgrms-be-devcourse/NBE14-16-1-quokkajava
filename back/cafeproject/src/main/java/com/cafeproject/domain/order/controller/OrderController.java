@@ -1,8 +1,10 @@
 package com.cafeproject.domain.order.controller;
 
+import com.cafeproject.domain.order.dto.OrderCreateRequest;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.service.OrderService;
 import com.cafeproject.global.rsData.RsData;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,5 +31,16 @@ public class OrderController {
     @GetMapping("/{id}")
     public RsData<OrderResponse> getOrder(@PathVariable Long id) {
         return new RsData<>(HttpStatus.OK, "주문 상세 조회 성공", orderService.getOrder(id));
+    }
+
+    // 주문 생성 : POST /api/orders (새 주문 201, 기존 주문에 합치면 200)
+    @PostMapping
+    public RsData<OrderResponse> createOrder(@RequestBody @Valid OrderCreateRequest request) {
+        OrderResponse response = orderService.createOrder(request);
+
+        if (response.merged()) {
+            return new RsData<>(HttpStatus.OK, "기존 주문에 상품을 추가했습니다.", response);
+        }
+        return new RsData<>(HttpStatus.CREATED, "주문이 생성되었습니다.", response);
     }
 }
