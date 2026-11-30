@@ -7,13 +7,12 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
-import com.cafeproject.global.globalExceptionHandler.ProductError;
+import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 // 기본은 읽기 전용 트랜잭션, 데이터를 바꾸는 메서드에만 @Transactional을 따로 건다
 @Service
@@ -43,7 +42,7 @@ public class ProductService {
     // ===== 고객 API용 =====
 
     public List<CustomerProductDTO> getOnSaleProducts() {
-        return productRepository.findByOnSale(true).stream()
+        return productRepository.findByOnSaleTrue().stream()
                 .map(CustomerProductDTO::new)
                 .toList();
     }
@@ -71,12 +70,8 @@ public class ProductService {
     }
 
     public Product findById(Long id) {
-        Optional<Product> product = productRepository.findById(id);
-        if(product.isEmpty()){
-            throw new BusinessException(ProductError.NOT_FOUND);
-        }
-
-        return product.get();
+        return productRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ProductError.NOT_FOUND));
     }
 
     public List<Product> findByName(String name) {
@@ -136,21 +131,14 @@ public class ProductService {
     }
 
     public Product findLatest() {
-        Optional<Product> product = productRepository.findFirstByOrderByIdDesc();
-        if(product.isEmpty()){
-            throw new BusinessException(ProductError.NOT_FOUND);
-        }
-
-        return product.get();
+        return productRepository.findFirstByOrderByIdDesc()
+                .orElseThrow(() -> new BusinessException(ProductError.NOT_FOUND));
     }
 
     public CustomerProductDTO findOnSaleById(long id) {
-        Optional<Product> product = productRepository.findByIdAndOnSaleTrue(id);
-        if (product.isEmpty()){
-            throw new BusinessException(ProductError.NOT_FOUND);
-        }
-        Product _product = product.get();
-        return new CustomerProductDTO(_product);
+        return productRepository.findByIdAndOnSaleTrue(id)
+                .map(CustomerProductDTO::new)
+                .orElseThrow(() -> new BusinessException(ProductError.NOT_FOUND));
     }
 
     @Transactional

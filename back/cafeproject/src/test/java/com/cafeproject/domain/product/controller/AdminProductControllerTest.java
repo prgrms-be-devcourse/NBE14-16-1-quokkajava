@@ -6,7 +6,7 @@ import com.cafeproject.domain.product.dto.ProductValidationMessage;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.globalExceptionHandler.CommonError;
-import com.cafeproject.global.globalExceptionHandler.ProductError;
+import com.cafeproject.domain.product.exception.ProductError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -465,5 +465,38 @@ class AdminProductControllerTest {
         }
 
         assertEquals(originalName, productService.findById(product.getId()).getName());
+    }
+
+    // ===== #162 이미지 URL 검증 (정규식 상수화 후에도 생성·수정 모두 동일하게 동작) =====
+
+    @Test
+    @DisplayName("상품 생성/수정, http(s)가 아닌 imageUrl - 400 에러")
+    void t19() throws Exception {
+        Product product = productService.findLatest();
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+        mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "new coffee", "price": 1000, "imageUrl": "ftp://example.com/a.png"}
+                                """)
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_INVALID));
+
+        mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"imageUrl": "ftp://example.com/a.png"}
+                                """)
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_INVALID));
+
+        assertEquals(4, productService.count());
     }
 }

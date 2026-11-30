@@ -1,5 +1,6 @@
-package com.cafeproject.global.globalExceptionHandler;
+package com.cafeproject.domain.product.exception;
 
+import com.cafeproject.global.globalExceptionHandler.ErrorType;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

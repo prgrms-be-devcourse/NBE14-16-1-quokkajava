@@ -24,7 +24,7 @@ public record ProductModifyRequestDTO(
         String description,
 
         @Nullable
-        @URL(regexp = "^https?://.*", message = IMAGE_URL_INVALID)
+        @URL(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
         String imageUrl,
 
         @Nullable

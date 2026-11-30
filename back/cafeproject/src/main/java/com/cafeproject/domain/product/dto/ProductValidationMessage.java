@@ -10,5 +10,8 @@ public final class ProductValidationMessage {
     public static final String PRICE_POSITIVE_OR_ZERO = "가격은 0 이상이어야 합니다.";
     public static final String ON_SALE_REQUIRED = "판매 여부(onSale)는 필수입니다.";
 
+    // 이미지 URL 형식 (http/https만 허용): 생성·수정 요청 DTO에서 함께 사용
+    public static final String IMAGE_URL_REGEXP = "^https?://.*";
+
     private ProductValidationMessage() {}
 }
