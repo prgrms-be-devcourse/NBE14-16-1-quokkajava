@@ -186,7 +186,7 @@ class AdminProductControllerTest {
                     .andExpect(jsonPath("$[%d].origin".formatted(i)).value(product.getOrigin()))
                     .andExpect(jsonPath("$[%d].description".formatted(i)).value(product.getDescription()))
                     .andExpect(jsonPath("$[%d].price".formatted(i)).value(product.getPrice()))
-                    .andExpect(jsonPath("$[%d].onSale".formatted(i)).value(product.getOnSale()));
+                    .andExpect(jsonPath("$[%d].onSale".formatted(i)).value(product.isOnSale()));
         }
     }
 
@@ -194,7 +194,7 @@ class AdminProductControllerTest {
     @DisplayName("상품 다건 조회, onSale=false 필터")
     void t6() throws Exception {
         Product offSaleProduct = productService.findLatest();
-        productService.modify(offSaleProduct, false);
+        productService.changeOnSale(offSaleProduct.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 get("/api/admin/products")
@@ -226,7 +226,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.origin").value(product.getOrigin()))
                 .andExpect(jsonPath("$.description").value(product.getDescription()))
                 .andExpect(jsonPath("$.price").value(product.getPrice()))
-                .andExpect(jsonPath("$.onSale").value(product.getOnSale()));
+                .andExpect(jsonPath("$.onSale").value(product.isOnSale()));
     }
 
     @Test
@@ -265,14 +265,14 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.statusCode").value(200))
                 .andExpect(jsonPath("$.message").value("%d번 상품이 수정되었습니다.".formatted(product.getId())));
 
-        assertFalse(productService.findById(product.getId()).getOnSale());
+        assertFalse(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
     @DisplayName("상품 판매 재개 (PATCH onSale=true) - 200")
     void t10() throws Exception {
         Product product = productService.findLatest();
-        productService.modify(product, false);
+        productService.changeOnSale(product.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 patch("/api/admin/products/%d".formatted(product.getId()))
@@ -285,7 +285,7 @@ class AdminProductControllerTest {
         resultActions.andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusCode").value(200));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -329,7 +329,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.data[0].field").value("onSale"))
                 .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.ON_SALE_REQUIRED));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -349,7 +349,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.code").value(error.getCode()))
                 .andExpect(jsonPath("$.message").value(error.getMessage()));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -438,7 +438,7 @@ class AdminProductControllerTest {
         assertEquals(originalOrigin, modified.getOrigin());
         assertEquals(originalDescription, modified.getDescription());
         assertEquals(originalPrice, modified.getPrice());
-        assertTrue(modified.getOnSale());
+        assertTrue(modified.isOnSale());
     }
 
     @Test

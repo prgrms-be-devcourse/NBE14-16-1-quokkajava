@@ -1,24 +1,52 @@
 package com.cafeproject.domain.product.service;
 
-import com.cafeproject.domain.product.controller.AdminProductController;
-import com.cafeproject.domain.product.controller.ProductController;
+import com.cafeproject.domain.product.dto.AdminProductResponse;
 import com.cafeproject.domain.product.dto.CustomerProductDTO;
+import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import com.cafeproject.global.globalExceptionHandler.ProductError;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
+// 기본은 읽기 전용 트랜잭션, 데이터를 바꾸는 메서드에만 @Transactional을 따로 건다
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ProductService {
     private final ProductRepository productRepository;
+
+    // ===== 관리자 API용: 엔티티 대신 AdminProductResponse 반환 =====
+
+    public List<AdminProductResponse> getAdminProducts() {
+        return productRepository.findAll().stream()
+                .map(AdminProductResponse::from)
+                .toList();
+    }
+
+    public List<AdminProductResponse> getAdminProducts(boolean onSale) {
+        return productRepository.findByOnSale(onSale).stream()
+                .map(AdminProductResponse::from)
+                .toList();
+    }
+
+    public AdminProductResponse getAdminProduct(Long id) {
+        return AdminProductResponse.from(findById(id));
+    }
+
+    // ===== 고객 API용 =====
+
+    public List<CustomerProductDTO> getOnSaleProducts() {
+        return productRepository.findByOnSale(true).stream()
+                .map(CustomerProductDTO::new)
+                .toList();
+    }
 
     public List<Product> findAll() {
         return productRepository.findAll();
@@ -28,9 +56,18 @@ public class ProductService {
         return productRepository.count();
     }
 
+    // 엔티티 반환 유지: 주문 테스트(AdminOrderControllerTest)가 생성한 Product를 주문에 담아 사용함
+    @Transactional
     public Product create(ProductRequestDTO dto) {
-        Product post = new Product(dto);
-        return productRepository.save(post);
+        Product product = Product.create(
+                dto.name(),
+                dto.origin(),
+                dto.description(),
+                dto.imageUrl(),
+                dto.price(),
+                dto.onSaleOrDefault()
+        );
+        return productRepository.save(product);
     }
 
     public Product findById(Long id) {
@@ -50,6 +87,7 @@ public class ProductService {
      * 서비스에서 삭제하는 삭제는 비공개 처리로 이걸 사용해서는 안되고 이건 명세서 범위 밖
      * @param post
      */
+    @Transactional
     public void delete(Product post) {
         productRepository.delete(post);
     }
@@ -58,10 +96,12 @@ public class ProductService {
      * 서비스에서 삭제하는 삭제는 비공개 처리로 이걸 사용해서는 안되고 이건 명세서 범위 밖
      * @param id
      */
+    @Transactional
     public void deleteById(Long id) {
         productRepository.deleteById(id);
     }
 
+    @Transactional
     public void flush() {
         productRepository.flush();
     }
@@ -71,40 +111,28 @@ public class ProductService {
     }
 
     /**
-     * admin product 수정 (#157)
-     * 규칙: null(안 보낸 필드)이면 기존 값 유지, 보낸 값은 그대로 반영
-     * - 가격 0원도 반영 (음수는 @PositiveOrZero에서 차단)
-     * - 선택 필드(origin, description, imageUrl)에 빈 문자열을 보내면 값을 비움(null)
-     * - name은 컨트롤러 검증에서 공백을 막으므로 여기선 null 여부만 확인
-     * 트랜잭션 안에서 dirty checking으로 반영되므로 save를 명시적으로 호출하지 않음.
+     * 관리자 상품 수정 (PUT). 수정 규칙은 Product.update() 참고.
+     * 조회와 수정을 한 트랜잭션에서 처리 → dirty checking으로 반영되므로 save를 명시적으로 호출하지 않음.
      */
-    public void modify(Product product, AdminProductController.PostModifyReqBody reqBody) {
-        if (reqBody.name() != null) {
-            product.setName(reqBody.name());
-        }
-        if (reqBody.origin() != null) {
-            product.setOrigin(emptyToNull(reqBody.origin()));
-        }
-        if (reqBody.description() != null) {
-            product.setDescription(emptyToNull(reqBody.description()));
-        }
-        if (reqBody.imageUrl() != null) {
-            product.setImageUrl(emptyToNull(reqBody.imageUrl()));
-        }
-        if (reqBody.price() != null) {
-            product.setPrice(reqBody.price());
-        }
-        if (reqBody.onSale() != null) {
-            product.setOnSale(reqBody.onSale());
-        }
+    @Transactional
+    public AdminProductResponse modify(Long id, ProductModifyRequestDTO reqBody) {
+        Product product = findById(id);
+        product.update(
+                reqBody.name(),
+                reqBody.origin(),
+                reqBody.description(),
+                reqBody.imageUrl(),
+                reqBody.price(),
+                reqBody.onSale()
+        );
+        return AdminProductResponse.from(product);
     }
 
-    // 생성 시 안 보낸 선택 필드가 null로 저장되는 것과 맞추기 위해 빈 문자열은 null로 저장
-    private String emptyToNull(String value) {
-        return value.isBlank() ? null : value;
-    }
-    public void modify(Product product, boolean onSale) {
-        product.setOnSale(onSale);
+    // 관리자 판매 상태 변경 (PATCH)
+    @Transactional
+    public void changeOnSale(Long id, boolean onSale) {
+        Product product = findById(id);
+        product.changeOnSale(onSale);
     }
 
     public Product findLatest() {
@@ -125,6 +153,7 @@ public class ProductService {
         return new CustomerProductDTO(_product);
     }
 
+    @Transactional
     public void deleteAllInBatch() {
         productRepository.deleteAllInBatch();
     }
