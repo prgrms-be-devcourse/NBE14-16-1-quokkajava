@@ -1,7 +1,8 @@
 package com.cafeproject.domain.order.controller;
 
+import com.cafeproject.domain.order.dto.OrderItemResponse;
+import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
-import com.cafeproject.domain.order.entity.OrderItem;
 import com.cafeproject.domain.order.service.OrderService;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
@@ -63,7 +64,7 @@ public class AdminOrderControllerTest {
                 )
                 .andDo(print());
 
-        List<Order> orders = orderService.findAll();
+        List<OrderResponse> orders = orderService.getAdminOrders();
 
         resultActions
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
@@ -72,25 +73,26 @@ public class AdminOrderControllerTest {
                 .andExpect(jsonPath("$.length()").value(orders.size()));
 
         for (int i = 0; i < orders.size(); i++) {
-            Order order = orders.get(i);
+            OrderResponse order = orders.get(i);
             resultActions
-                    .andExpect(jsonPath("$[%d].orderId".formatted(i)).value(order.getId()))
-                    .andExpect(jsonPath("$[%d].email".formatted(i)).value(order.getEmail()))
-                    .andExpect(jsonPath("$[%d].address".formatted(i)).value(order.getAddress()))
-                    .andExpect(jsonPath("$[%d].zipcode".formatted(i)).value(order.getZipcode()))
-                    .andExpect(jsonPath("$[%d].status".formatted(i)).value(order.getStatus().name()))
-                    .andExpect(jsonPath("$[%d].deliveryDate".formatted(i)).value(order.getDeliveryDate().toString()))
-                    .andExpect(jsonPath("$[%d].totalPrice".formatted(i)).value(order.getTotalPrice()))
-                    .andExpect(jsonPath("$[%d].items.length()".formatted(i)).value(order.getItems().size()))
-                    .andExpect(jsonPath("$[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.getCreateDate().toString().substring(0, 20))))
-                    .andExpect(jsonPath("$[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.getModifyDate().toString().substring(0, 20))));
+                    .andExpect(jsonPath("$[%d].orderId".formatted(i)).value(order.orderId()))
+                    .andExpect(jsonPath("$[%d].email".formatted(i)).value(order.email()))
+                    .andExpect(jsonPath("$[%d].address".formatted(i)).value(order.address()))
+                    .andExpect(jsonPath("$[%d].zipcode".formatted(i)).value(order.zipcode()))
+                    .andExpect(jsonPath("$[%d].status".formatted(i)).value(order.status().name()))
+                    .andExpect(jsonPath("$[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
+                    .andExpect(jsonPath("$[%d].totalPrice".formatted(i)).value(order.totalPrice()))
+                    .andExpect(jsonPath("$[%d].items.length()".formatted(i)).value(order.items().size()))
+                    .andExpect(jsonPath("$[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+                    .andExpect(jsonPath("$[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
         }
     }
 
     @Test
     @DisplayName("관리자 주문 단건조회")
     void t2() throws Exception {
-        long id = orderService.findAll().getFirst().getId();
+        OrderResponse order = orderService.getAdminOrders().getFirst();
+        long id = order.orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -98,31 +100,48 @@ public class AdminOrderControllerTest {
                 )
                 .andDo(print());
 
-        Order order = orderService.findById(id).get();
-
         resultActions
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
                 .andExpect(handler().methodName("getItem"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.orderId").value(order.getId()))
-                .andExpect(jsonPath("$.email").value(order.getEmail()))
-                .andExpect(jsonPath("$.address").value(order.getAddress()))
-                .andExpect(jsonPath("$.zipcode").value(order.getZipcode()))
-                .andExpect(jsonPath("$.status").value(order.getStatus().name()))
-                .andExpect(jsonPath("$.deliveryDate").value(order.getDeliveryDate().toString()))
-                .andExpect(jsonPath("$.totalPrice").value(order.getTotalPrice()))
-                .andExpect(jsonPath("$.createdAt").value(Matchers.startsWith(order.getCreateDate().toString().substring(0, 20))))
-                .andExpect(jsonPath("$.updatedAt").value(Matchers.startsWith(order.getModifyDate().toString().substring(0, 20))))
-                .andExpect(jsonPath("$.items.length()").value(order.getItems().size()));
+                .andExpect(jsonPath("$.orderId").value(order.orderId()))
+                .andExpect(jsonPath("$.email").value(order.email()))
+                .andExpect(jsonPath("$.address").value(order.address()))
+                .andExpect(jsonPath("$.zipcode").value(order.zipcode()))
+                .andExpect(jsonPath("$.status").value(order.status().name()))
+                .andExpect(jsonPath("$.deliveryDate").value(order.deliveryDate().toString()))
+                .andExpect(jsonPath("$.totalPrice").value(order.totalPrice()))
+                .andExpect(jsonPath("$.createdAt").value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+                .andExpect(jsonPath("$.updatedAt").value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))))
+                .andExpect(jsonPath("$.items.length()").value(order.items().size()));
 
-        for (int i = 0; i < order.getItems().size(); i++) {
-            OrderItem item = order.getItems().get(i);
+        for (int i = 0; i < order.items().size(); i++) {
+            OrderItemResponse item = order.items().get(i);
             resultActions
-                    .andExpect(jsonPath("$.items[%d].orderItemId".formatted(i)).value(item.getId()))
-                    .andExpect(jsonPath("$.items[%d].productId".formatted(i)).value(item.getProduct().getId()))
-                    .andExpect(jsonPath("$.items[%d].productName".formatted(i)).value(item.getProduct().getName()))
-                    .andExpect(jsonPath("$.items[%d].quantity".formatted(i)).value(item.getQuantity()))
-                    .andExpect(jsonPath("$.items[%d].unitPrice".formatted(i)).value(item.getUnitPrice()));
+                    .andExpect(jsonPath("$.items[%d].orderItemId".formatted(i)).value(item.orderItemId()))
+                    .andExpect(jsonPath("$.items[%d].productId".formatted(i)).value(item.productId()))
+                    .andExpect(jsonPath("$.items[%d].productName".formatted(i)).value(item.productName()))
+                    .andExpect(jsonPath("$.items[%d].quantity".formatted(i)).value(item.quantity()))
+                    .andExpect(jsonPath("$.items[%d].unitPrice".formatted(i)).value(item.unitPrice()));
         }
+    }
+
+    @Test
+    @DisplayName("관리자 주문 단건조회, 404")
+    void t3() throws Exception {
+        long id = Long.MAX_VALUE;
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders/" + id)
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItem"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("101"))
+                .andExpect(jsonPath("$.message").value("주문을 찾을 수 없습니다."));
     }
 }
