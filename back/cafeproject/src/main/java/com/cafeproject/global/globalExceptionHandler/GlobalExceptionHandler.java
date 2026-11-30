@@ -1,6 +1,7 @@
 package com.cafeproject.global.globalExceptionHandler;
 
 import com.cafeproject.global.rsData.RsData;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
@@ -15,6 +16,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.List;
 
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -51,11 +53,23 @@ public class GlobalExceptionHandler {
         return toResponse(CommonError.MISSING_PARAMETER);
     }
 
-    // @RepuestParam, @PathVariable 검증 실패 (예: @Email, @NotBlank)
+    // @RequestParam, @PathVariable 검증 실패 (예: @Email, @NotBlank)
+    // @Valid 실패와 같은 형식으로 어떤 파라미터가 왜 틀렸는지 data에 담는다 (#162)
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<RsData<Void>>
+    public ResponseEntity<RsData<List<FieldErrorDetail>>>
     handleMethodValidation(HandlerMethodValidationException e) {
-        return toResponse(CommonError.INVALID_INPUT_VALUE);
+        List<FieldErrorDetail> errors = e.getParameterValidationResults()
+                .stream()
+                .flatMap(result -> result.getResolvableErrors().stream()
+                        .map(error -> new FieldErrorDetail(
+                                result.getMethodParameter().getParameterName(),
+                                error.getDefaultMessage())))
+                .toList();
+
+        ErrorType errorCode = CommonError.INVALID_INPUT_VALUE;
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(RsData.fail(errorCode, errors));
     }
 
     // 타입 불일치 (예: /api/orders/abc)
@@ -80,6 +94,8 @@ public class GlobalExceptionHandler {
     // 그 외 예상하지 못한 모든 예외
     @ExceptionHandler(Exception.class)
     public ResponseEntity<RsData<Void>> handleUnknown(Exception e) {
+        // 원인 추적용: 응답에는 내부 정보를 숨기고 서버 로그에만 스택트레이스를 남긴다
+        log.error("Unhandled exception", e);
         return toResponse(CommonError.INTERNAL_SERVER_ERROR);
     }
 

@@ -6,7 +6,7 @@ import com.cafeproject.domain.product.dto.ProductValidationMessage;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.globalExceptionHandler.CommonError;
-import com.cafeproject.global.globalExceptionHandler.ProductError;
+import com.cafeproject.domain.product.exception.ProductError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -186,7 +186,7 @@ class AdminProductControllerTest {
                     .andExpect(jsonPath("$[%d].origin".formatted(i)).value(product.getOrigin()))
                     .andExpect(jsonPath("$[%d].description".formatted(i)).value(product.getDescription()))
                     .andExpect(jsonPath("$[%d].price".formatted(i)).value(product.getPrice()))
-                    .andExpect(jsonPath("$[%d].onSale".formatted(i)).value(product.getOnSale()));
+                    .andExpect(jsonPath("$[%d].onSale".formatted(i)).value(product.isOnSale()));
         }
     }
 
@@ -194,7 +194,7 @@ class AdminProductControllerTest {
     @DisplayName("상품 다건 조회, onSale=false 필터")
     void t6() throws Exception {
         Product offSaleProduct = productService.findLatest();
-        productService.modify(offSaleProduct, false);
+        productService.changeOnSale(offSaleProduct.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 get("/api/admin/products")
@@ -226,7 +226,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.origin").value(product.getOrigin()))
                 .andExpect(jsonPath("$.description").value(product.getDescription()))
                 .andExpect(jsonPath("$.price").value(product.getPrice()))
-                .andExpect(jsonPath("$.onSale").value(product.getOnSale()));
+                .andExpect(jsonPath("$.onSale").value(product.isOnSale()));
     }
 
     @Test
@@ -247,7 +247,7 @@ class AdminProductControllerTest {
     }
 
     @Test
-    @DisplayName("상품 판매 중지 (PATCH onSale=false) - 204")
+    @DisplayName("상품 판매 중지 (PATCH onSale=false) - 200")
     void t9() throws Exception {
         Product product = productService.findLatest();
 
@@ -259,18 +259,20 @@ class AdminProductControllerTest {
                                 """)
         ).andDo(print());
 
-        resultActions.andExpect(status().isNoContent())
+        resultActions.andExpect(status().isOk())
                 .andExpect(handler().handlerType(AdminProductController.class))
-                .andExpect(handler().methodName("modify"));
+                .andExpect(handler().methodName("modify"))
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("%d번 상품이 수정되었습니다.".formatted(product.getId())));
 
-        assertFalse(productService.findById(product.getId()).getOnSale());
+        assertFalse(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
-    @DisplayName("상품 판매 재개 (PATCH onSale=true) - 204")
+    @DisplayName("상품 판매 재개 (PATCH onSale=true) - 200")
     void t10() throws Exception {
         Product product = productService.findLatest();
-        productService.modify(product, false);
+        productService.changeOnSale(product.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 patch("/api/admin/products/%d".formatted(product.getId()))
@@ -280,9 +282,10 @@ class AdminProductControllerTest {
                                 """)
         ).andDo(print());
 
-        resultActions.andExpect(status().isNoContent());
+        resultActions.andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -326,7 +329,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.data[0].field").value("onSale"))
                 .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.ON_SALE_REQUIRED));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -346,7 +349,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.code").value(error.getCode()))
                 .andExpect(jsonPath("$.message").value(error.getMessage()));
 
-        assertTrue(productService.findById(product.getId()).getOnSale());
+        assertTrue(productService.findById(product.getId()).isOnSale());
     }
 
     @Test
@@ -368,6 +371,131 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.statusCode").value(error.getStatus().value()))
                 .andExpect(jsonPath("$.code").value(error.getCode()))
                 .andExpect(jsonPath("$.message").value(error.getMessage()));
+
+        assertEquals(4, productService.count());
+    }
+
+    // ===== #157 PUT 수정 규칙: null이면 유지, 0원·빈 문자열 반영, name은 공백 불가 =====
+
+    @Test
+    @DisplayName("상품 수정, 가격 0원 - 0원으로 반영")
+    void t15() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"price": 0}
+                                """)
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.price").value(0));
+
+        assertEquals(0, productService.findById(product.getId()).getPrice());
+    }
+
+    @Test
+    @DisplayName("상품 수정, 빈 문자열 - 해당 필드를 비움(null)")
+    void t16() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"origin": "", "description": ""}
+                                """)
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk());
+
+        Product modified = productService.findById(product.getId());
+        assertNull(modified.getOrigin());
+        assertNull(modified.getDescription());
+    }
+
+    @Test
+    @DisplayName("상품 수정, 보내지 않은 필드 - 기존 값 유지")
+    void t17() throws Exception {
+        Product product = productService.findLatest();
+        String originalName = product.getName();
+        String originalOrigin = product.getOrigin();
+        String originalDescription = product.getDescription();
+        int originalPrice = product.getPrice();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk());
+
+        Product modified = productService.findById(product.getId());
+        assertEquals(originalName, modified.getName());
+        assertEquals(originalOrigin, modified.getOrigin());
+        assertEquals(originalDescription, modified.getDescription());
+        assertEquals(originalPrice, modified.getPrice());
+        assertTrue(modified.isOnSale());
+    }
+
+    @Test
+    @DisplayName("상품 수정, name 빈 문자열/공백 - 400 에러")
+    void t18() throws Exception {
+        Product product = productService.findLatest();
+        String originalName = product.getName();
+
+        for (String blankName : List.of("", "   ")) {
+            ResultActions resultActions = mvc.perform(
+                    put("/api/admin/products/%d".formatted(product.getId()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name": "%s"}
+                                    """.formatted(blankName))
+            ).andDo(print());
+
+            CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+            resultActions.andExpect(status().is(error.getStatus().value()))
+                    .andExpect(jsonPath("$.code").value(error.getCode()))
+                    .andExpect(jsonPath("$.data[0].field").value("name"))
+                    .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.NAME_NOT_BLANK));
+        }
+
+        assertEquals(originalName, productService.findById(product.getId()).getName());
+    }
+
+    // ===== #162 이미지 URL 검증 (정규식 상수화 후에도 생성·수정 모두 동일하게 동작) =====
+
+    @Test
+    @DisplayName("상품 생성/수정, http(s)가 아닌 imageUrl - 400 에러")
+    void t19() throws Exception {
+        Product product = productService.findLatest();
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+        mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "new coffee", "price": 1000, "imageUrl": "ftp://example.com/a.png"}
+                                """)
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_INVALID));
+
+        mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"imageUrl": "ftp://example.com/a.png"}
+                                """)
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_INVALID));
 
         assertEquals(4, productService.count());
     }

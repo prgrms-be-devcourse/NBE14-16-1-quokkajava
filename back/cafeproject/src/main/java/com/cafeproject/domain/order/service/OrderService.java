@@ -32,8 +32,12 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    public List<Order> findAll() {
-        return orderRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrders() {
+        return orderRepository.findAllByOrderByCreateDateDesc()
+                .stream()
+                .map(OrderResponse::from)
+                .toList();
     }
 
     public Order save(Order order) {
