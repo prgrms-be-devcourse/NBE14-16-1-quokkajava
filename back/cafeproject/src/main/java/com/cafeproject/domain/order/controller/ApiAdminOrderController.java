@@ -45,7 +45,7 @@ public class ApiAdminOrderController {
     //상태변경 req
     public record OrderModifyReqBody(
             @NotNull
-            OrderStatus nextStatus
+            OrderStatus status
     ){}
 
     //관리자 주문 상태변경
@@ -58,7 +58,7 @@ public class ApiAdminOrderController {
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 상태 변경 성공",
-                orderService.changeStatus(id, reqBody.nextStatus())
+                orderService.changeStatus(id, reqBody.status())
         );
     }
 }
