@@ -1,0 +1,28 @@
+# 로컬 개발용 MySQL
+# 실행: docker compose up -d   /  중지: docker compose down
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: cafe-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-cafe}
+      MYSQL_USER: ${DB_USERNAME:-cafe}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-cafe}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - cafe-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  cafe-mysql-data:
