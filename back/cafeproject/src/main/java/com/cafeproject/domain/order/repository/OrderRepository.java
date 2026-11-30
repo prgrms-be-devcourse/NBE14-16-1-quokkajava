@@ -2,11 +2,9 @@ package com.cafeproject.domain.order.repository;
 
 import com.cafeproject.domain.order.entity.Order;
 import com.cafeproject.domain.order.entity.OrderStatus;
-import jakarta.persistence.Entity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
