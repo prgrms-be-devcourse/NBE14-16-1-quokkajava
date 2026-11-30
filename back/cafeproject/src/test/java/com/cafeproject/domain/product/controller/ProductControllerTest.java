@@ -54,7 +54,9 @@ class ProductControllerTest {
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[*].name", containsInAnyOrder("name0", "name2")));
+                .andExpect(jsonPath("$[*].name", containsInAnyOrder("name0", "name2")))
+                .andExpect(jsonPath("$[0].id").isNumber())
+                .andExpect(jsonPath("$[1].id").isNumber());
 
         // 단건 조회: 판매 중인 상품
         Product onSaleProduct = productService.findByName("name0").getFirst();
@@ -62,6 +64,7 @@ class ProductControllerTest {
         mvc.perform(get("/api/products/" + onSaleProduct.getId()))
                 .andDo(print())
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(onSaleProduct.getId()))
                 .andExpect(jsonPath("$.name").value("name0"))
                 .andExpect(jsonPath("$.origin").value("콜롬비아산~0"))
                 .andExpect(jsonPath("$.description").value("테스트용 데이터입니다0"))
