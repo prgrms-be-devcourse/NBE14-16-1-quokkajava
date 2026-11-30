@@ -136,7 +136,7 @@ export default async function AdminProductTable({ searchParams }: Props) {
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums text-zinc-500">{formatDateTime(p.modifyDate)}</td>
                   <td className="px-4 py-3 text-right">
-                    <div className="flex justify-end gap-2">
+                    <div className="flex items-start justify-end gap-2">
                       <Link
                         href={`/admin/products/${p.id}/edit`}
                         className="whitespace-nowrap rounded-md border border-zinc-300 px-3 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
