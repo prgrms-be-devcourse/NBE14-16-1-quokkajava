@@ -7,7 +7,7 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
-import com.cafeproject.global.globalExceptionHandler.ProductError;
+import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -6,7 +6,7 @@ import com.cafeproject.domain.product.dto.ProductValidationMessage;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.globalExceptionHandler.CommonError;
-import com.cafeproject.global.globalExceptionHandler.ProductError;
+import com.cafeproject.domain.product.exception.ProductError;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
