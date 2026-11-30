@@ -2,6 +2,7 @@ package com.cafeproject.domain.order.service;
 
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
+import com.cafeproject.domain.order.entity.OrderStatus;
 import com.cafeproject.domain.order.exception.OrderError;
 import com.cafeproject.domain.order.repository.OrderRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
@@ -40,7 +41,13 @@ public class OrderService {
                 .toList();
     }
 
+    @Transactional
     public Order save(Order order) {
         return orderRepository.save(order);
+    }
+
+    @Transactional
+    public OrderResponse changeStatus(long id, OrderStatus status) {
+        return null;
     }
 }
