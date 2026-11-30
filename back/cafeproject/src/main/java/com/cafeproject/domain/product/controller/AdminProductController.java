@@ -123,7 +123,7 @@ public class AdminProductController {
         productService.modify(product, reqBody.onSale());
 
         return new RsData<>(
-                HttpStatus.NO_CONTENT,
+                HttpStatus.OK,
                 "%d번 상품이 수정되었습니다.".formatted(product.getId()),
                 null
         );

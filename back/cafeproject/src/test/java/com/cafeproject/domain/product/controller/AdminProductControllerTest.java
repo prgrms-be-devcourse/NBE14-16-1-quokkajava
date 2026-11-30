@@ -247,7 +247,7 @@ class AdminProductControllerTest {
     }
 
     @Test
-    @DisplayName("상품 판매 중지 (PATCH onSale=false) - 204")
+    @DisplayName("상품 판매 중지 (PATCH onSale=false) - 200")
     void t9() throws Exception {
         Product product = productService.findLatest();
 
@@ -259,15 +259,17 @@ class AdminProductControllerTest {
                                 """)
         ).andDo(print());
 
-        resultActions.andExpect(status().isNoContent())
+        resultActions.andExpect(status().isOk())
                 .andExpect(handler().handlerType(AdminProductController.class))
-                .andExpect(handler().methodName("modify"));
+                .andExpect(handler().methodName("modify"))
+                .andExpect(jsonPath("$.statusCode").value(200))
+                .andExpect(jsonPath("$.message").value("%d번 상품이 수정되었습니다.".formatted(product.getId())));
 
         assertFalse(productService.findById(product.getId()).getOnSale());
     }
 
     @Test
-    @DisplayName("상품 판매 재개 (PATCH onSale=true) - 204")
+    @DisplayName("상품 판매 재개 (PATCH onSale=true) - 200")
     void t10() throws Exception {
         Product product = productService.findLatest();
         productService.modify(product, false);
@@ -280,7 +282,8 @@ class AdminProductControllerTest {
                                 """)
         ).andDo(print());
 
-        resultActions.andExpect(status().isNoContent());
+        resultActions.andExpect(status().isOk())
+                .andExpect(jsonPath("$.statusCode").value(200));
 
         assertTrue(productService.findById(product.getId()).getOnSale());
     }
