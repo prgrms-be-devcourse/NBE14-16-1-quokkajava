@@ -9,3 +9,12 @@ GET http://localhost:8080/api/orders?email=wrong
 
 ### 4. 이메일 누락 → 400, code "6"
 GET http://localhost:8080/api/orders
+
+### 5. 주문 상세 조회 - 성공 (200)
+GET http://localhost:8080/api/orders/1
+
+### 6. 주문 상세 조회 - 없는 주문 (404, code 101)
+GET http://localhost:8080/api/orders/999
+
+### 7. 주문 상세 조회 - id가 숫자가 아님 (400, code 5)
+GET http://localhost:8080/api/orders/abc
