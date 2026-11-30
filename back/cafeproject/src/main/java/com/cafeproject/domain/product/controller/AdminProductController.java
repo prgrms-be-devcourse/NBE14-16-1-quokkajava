@@ -1,20 +1,15 @@
 package com.cafeproject.domain.product.controller;
 
+import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
+import com.cafeproject.domain.product.dto.ProductOnSaleRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
-import com.cafeproject.domain.product.dto.ProductValidationMessage;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.rsData.RsData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.PositiveOrZero;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.validator.constraints.URL;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -66,38 +61,12 @@ public class AdminProductController {
     }
 
 
-    public record PostModifyReqBody(
-            // null이면 유지, 값을 보냈다면 공백만으로는 안 됨 (상품명은 필수 컬럼)
-            @Nullable
-            @Pattern(regexp = "(?s).*\\S.*", message = ProductValidationMessage.NAME_NOT_BLANK)
-            String name,
-
-            @Nullable
-            @Size(max = 255, message = ProductValidationMessage.ORIGIN_SIZE)
-            String origin,
-
-            @Nullable
-            @Size(max = 255, message = ProductValidationMessage.DESCRIPTION_SIZE)
-            String description,
-
-            @Nullable
-            @URL(regexp = "^https?://.*", message = ProductValidationMessage.IMAGE_URL_INVALID)
-            String imageUrl,
-
-            @Nullable
-            @PositiveOrZero(message = ProductValidationMessage.PRICE_POSITIVE_OR_ZERO)
-            Integer price,
-
-            @Nullable
-            Boolean onSale
-    ) {
-    }
     @PutMapping("/{id}")
     @Transactional
     @Operation(summary = "수정")
     public RsData<Product> modify(
             @PathVariable long id,
-            @RequestBody @Valid PostModifyReqBody reqBody
+            @RequestBody @Valid ProductModifyRequestDTO reqBody
     ) {
         Product product = productService.findById(id);
         productService.modify(product, reqBody);
@@ -110,17 +79,12 @@ public class AdminProductController {
     }
 
 
-    public record PatchOnSaleReqBody(
-            @NotNull(message = ProductValidationMessage.ON_SALE_REQUIRED)
-            Boolean onSale
-    ) {
-    }
     @PatchMapping("/{id}")
     @Transactional
     @Operation(summary = "onSale 수정")
     public RsData<Void> modify(
             @PathVariable long id,
-            @RequestBody @Valid PatchOnSaleReqBody reqBody
+            @RequestBody @Valid ProductOnSaleRequestDTO reqBody
     ) {
         Product product = productService.findById(id);
         productService.modify(product, reqBody.onSale());

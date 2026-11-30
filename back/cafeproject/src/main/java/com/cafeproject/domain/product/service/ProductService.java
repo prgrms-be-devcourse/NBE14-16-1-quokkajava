@@ -1,14 +1,12 @@
 package com.cafeproject.domain.product.service;
 
-import com.cafeproject.domain.product.controller.AdminProductController;
-import com.cafeproject.domain.product.controller.ProductController;
 import com.cafeproject.domain.product.dto.CustomerProductDTO;
+import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import com.cafeproject.global.globalExceptionHandler.ProductError;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -78,7 +76,7 @@ public class ProductService {
      * - name은 컨트롤러 검증에서 공백을 막으므로 여기선 null 여부만 확인
      * 트랜잭션 안에서 dirty checking으로 반영되므로 save를 명시적으로 호출하지 않음.
      */
-    public void modify(Product product, AdminProductController.PostModifyReqBody reqBody) {
+    public void modify(Product product, ProductModifyRequestDTO reqBody) {
         if (reqBody.name() != null) {
             product.setName(reqBody.name());
         }
