@@ -194,7 +194,7 @@ class AdminProductControllerTest {
     @DisplayName("상품 다건 조회, onSale=false 필터")
     void t6() throws Exception {
         Product offSaleProduct = productService.findLatest();
-        productService.modify(offSaleProduct, false);
+        productService.changeOnSale(offSaleProduct.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 get("/api/admin/products")
@@ -272,7 +272,7 @@ class AdminProductControllerTest {
     @DisplayName("상품 판매 재개 (PATCH onSale=true) - 200")
     void t10() throws Exception {
         Product product = productService.findLatest();
-        productService.modify(product, false);
+        productService.changeOnSale(product.getId(), false);
 
         ResultActions resultActions = mvc.perform(
                 patch("/api/admin/products/%d".formatted(product.getId()))

@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -30,14 +29,12 @@ public class AdminProductController {
 
     // GET /api/admin/products?onSale=true
     @GetMapping(params = "onSale")
-    @Transactional(readOnly = true)
     @Operation(summary = "다건 조회 + 쿼리 온세일")
     public List<Product> getItems(@RequestParam boolean onSale) {
         return productService.findByOnSale(onSale);
     }
 
     @GetMapping("/{id}")
-    @Transactional(readOnly = true)
     @Operation(summary = "단건 조회")
     public Product getItem(
             @PathVariable long id
@@ -47,7 +44,6 @@ public class AdminProductController {
 
 
     @PostMapping
-    @Transactional
     @Operation(summary = "생성")
     public RsData<Product> write(
             @RequestBody @Valid ProductRequestDTO reqBody
@@ -62,14 +58,12 @@ public class AdminProductController {
 
 
     @PutMapping("/{id}")
-    @Transactional
     @Operation(summary = "수정")
     public RsData<Product> modify(
             @PathVariable long id,
             @RequestBody @Valid ProductModifyRequestDTO reqBody
     ) {
-        Product product = productService.findById(id);
-        productService.modify(product, reqBody);
+        Product product = productService.modify(id, reqBody);
 
         return new RsData<>(
                 HttpStatus.OK,
@@ -80,18 +74,16 @@ public class AdminProductController {
 
 
     @PatchMapping("/{id}")
-    @Transactional
     @Operation(summary = "onSale 수정")
     public RsData<Void> modify(
             @PathVariable long id,
             @RequestBody @Valid ProductOnSaleRequestDTO reqBody
     ) {
-        Product product = productService.findById(id);
-        productService.modify(product, reqBody.onSale());
+        productService.changeOnSale(id, reqBody.onSale());
 
         return new RsData<>(
                 HttpStatus.OK,
-                "%d번 상품이 수정되었습니다.".formatted(product.getId()),
+                "%d번 상품이 수정되었습니다.".formatted(id),
                 null
         );
     }
