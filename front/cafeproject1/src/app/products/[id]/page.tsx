@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AddToCart from "@/components/product/AddToCart";
 import ProductImage from "@/components/product/ProductImage";
 import { ApiError } from "@/lib/api/client";
 import { getProduct } from "@/lib/api/product";
@@ -51,6 +52,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
             {product.description}
           </p>
         )}
+        <AddToCart product={product} />
       </div>
     </article>
   );
