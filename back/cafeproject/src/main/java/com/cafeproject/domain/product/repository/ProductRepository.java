@@ -9,6 +9,7 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product, Long>  {
     List<Product> findByName(String name);
     List<Product> findByOnSale(boolean onSale);
+    List<Product> findByOnSaleTrue();
 
     Optional<Product> findFirstByOrderByIdDesc();
     Optional<Product> findByIdAndOnSaleTrue(Long id);

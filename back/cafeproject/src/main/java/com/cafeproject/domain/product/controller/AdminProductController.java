@@ -18,7 +18,7 @@ import java.util.List;
 @RequestMapping("/api/admin/products")
 @RestController
 @RequiredArgsConstructor
-@Tag(name = "AdminProductController", description = "Adㅡin - Products")
+@Tag(name = "AdminProductController", description = "Admin - Products")
 public class AdminProductController {
     private final ProductService productService;
 

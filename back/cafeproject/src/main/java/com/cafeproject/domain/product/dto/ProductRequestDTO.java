@@ -15,7 +15,7 @@ public record ProductRequestDTO(
         @Size(max = 255, message = DESCRIPTION_SIZE)
         String description,
 
-        @URL(regexp = "^https?://.*", message = IMAGE_URL_INVALID)
+        @URL(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
         String imageUrl,
 
         @NotNull(message = PRICE_REQUIRED)
