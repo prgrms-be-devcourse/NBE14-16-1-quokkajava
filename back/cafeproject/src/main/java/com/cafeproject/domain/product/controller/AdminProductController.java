@@ -1,5 +1,6 @@
 package com.cafeproject.domain.product.controller;
 
+import com.cafeproject.domain.product.dto.AdminProductResponse;
 import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
 import com.cafeproject.domain.product.dto.ProductOnSaleRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
@@ -23,51 +24,51 @@ public class AdminProductController {
 
     @GetMapping
     @Operation(summary = "다건 조회")
-    public List<Product> getAllItems() {
-        return productService.findAll();
+    public List<AdminProductResponse> getAllItems() {
+        return productService.getAdminProducts();
     }
 
     // GET /api/admin/products?onSale=true
     @GetMapping(params = "onSale")
     @Operation(summary = "다건 조회 + 쿼리 온세일")
-    public List<Product> getItems(@RequestParam boolean onSale) {
-        return productService.findByOnSale(onSale);
+    public List<AdminProductResponse> getItems(@RequestParam boolean onSale) {
+        return productService.getAdminProducts(onSale);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "단건 조회")
-    public Product getItem(
+    public AdminProductResponse getItem(
             @PathVariable long id
     ) {
-        return productService.findById(id);
+        return productService.getAdminProduct(id);
     }
 
 
     @PostMapping
     @Operation(summary = "생성")
-    public RsData<Product> write(
+    public RsData<AdminProductResponse> write(
             @RequestBody @Valid ProductRequestDTO reqBody
     ) {
         Product product = productService.create(reqBody);
         return new RsData<>(
                 HttpStatus.CREATED,
                 "%d번 상품이 생성되었습니다.".formatted(product.getId()),
-                product
+                AdminProductResponse.from(product)
         );
     }
 
 
     @PutMapping("/{id}")
     @Operation(summary = "수정")
-    public RsData<Product> modify(
+    public RsData<AdminProductResponse> modify(
             @PathVariable long id,
             @RequestBody @Valid ProductModifyRequestDTO reqBody
     ) {
-        Product product = productService.modify(id, reqBody);
+        AdminProductResponse product = productService.modify(id, reqBody);
 
         return new RsData<>(
                 HttpStatus.OK,
-                "%d번 상품이 수정되었습니다.".formatted(product.getId()),
+                "%d번 상품이 수정되었습니다.".formatted(id),
                 product
         );
     }

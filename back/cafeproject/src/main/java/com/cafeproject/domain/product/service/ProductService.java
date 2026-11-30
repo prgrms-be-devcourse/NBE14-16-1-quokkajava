@@ -1,5 +1,6 @@
 package com.cafeproject.domain.product.service;
 
+import com.cafeproject.domain.product.dto.AdminProductResponse;
 import com.cafeproject.domain.product.dto.CustomerProductDTO;
 import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
@@ -21,6 +22,32 @@ import java.util.Optional;
 public class ProductService {
     private final ProductRepository productRepository;
 
+    // ===== 관리자 API용: 엔티티 대신 AdminProductResponse 반환 =====
+
+    public List<AdminProductResponse> getAdminProducts() {
+        return productRepository.findAll().stream()
+                .map(AdminProductResponse::from)
+                .toList();
+    }
+
+    public List<AdminProductResponse> getAdminProducts(boolean onSale) {
+        return productRepository.findByOnSale(onSale).stream()
+                .map(AdminProductResponse::from)
+                .toList();
+    }
+
+    public AdminProductResponse getAdminProduct(Long id) {
+        return AdminProductResponse.from(findById(id));
+    }
+
+    // ===== 고객 API용 =====
+
+    public List<CustomerProductDTO> getOnSaleProducts() {
+        return productRepository.findByOnSale(true).stream()
+                .map(CustomerProductDTO::new)
+                .toList();
+    }
+
     public List<Product> findAll() {
         return productRepository.findAll();
     }
@@ -29,6 +56,7 @@ public class ProductService {
         return productRepository.count();
     }
 
+    // 엔티티 반환 유지: 주문 테스트(AdminOrderControllerTest)가 생성한 Product를 주문에 담아 사용함
     @Transactional
     public Product create(ProductRequestDTO dto) {
         Product product = Product.create(
@@ -87,7 +115,7 @@ public class ProductService {
      * 조회와 수정을 한 트랜잭션에서 처리 → dirty checking으로 반영되므로 save를 명시적으로 호출하지 않음.
      */
     @Transactional
-    public Product modify(Long id, ProductModifyRequestDTO reqBody) {
+    public AdminProductResponse modify(Long id, ProductModifyRequestDTO reqBody) {
         Product product = findById(id);
         product.update(
                 reqBody.name(),
@@ -97,7 +125,7 @@ public class ProductService {
                 reqBody.price(),
                 reqBody.onSale()
         );
-        return product;
+        return AdminProductResponse.from(product);
     }
 
     // 관리자 판매 상태 변경 (PATCH)
