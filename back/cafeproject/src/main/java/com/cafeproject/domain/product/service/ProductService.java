@@ -71,30 +71,37 @@ public class ProductService {
     }
 
     /**
-     * admin product 수정
-     * 트랜잭션으로 save... 명시적으로 save 호출하지않음.
-     * @param {Product} product
-     * @param {AdminProductController.PostModifyReqBody} reqBody
+     * admin product 수정 (#157)
+     * 규칙: null(안 보낸 필드)이면 기존 값 유지, 보낸 값은 그대로 반영
+     * - 가격 0원도 반영 (음수는 @PositiveOrZero에서 차단)
+     * - 선택 필드(origin, description, imageUrl)에 빈 문자열을 보내면 값을 비움(null)
+     * - name은 컨트롤러 검증에서 공백을 막으므로 여기선 null 여부만 확인
+     * 트랜잭션 안에서 dirty checking으로 반영되므로 save를 명시적으로 호출하지 않음.
      */
     public void modify(Product product, AdminProductController.PostModifyReqBody reqBody) {
-        if (reqBody.name() != null && !reqBody.name().isEmpty()) {
+        if (reqBody.name() != null) {
             product.setName(reqBody.name());
         }
-        if (reqBody.origin() != null && !reqBody.origin().isEmpty()) {
-            product.setOrigin(reqBody.origin());
+        if (reqBody.origin() != null) {
+            product.setOrigin(emptyToNull(reqBody.origin()));
         }
-        if (reqBody.description() != null && !reqBody.description().isEmpty()) {
-            product.setDescription(reqBody.description());
+        if (reqBody.description() != null) {
+            product.setDescription(emptyToNull(reqBody.description()));
         }
-        if (reqBody.imageUrl() != null && !reqBody.imageUrl().isEmpty()) {
-            product.setImageUrl(reqBody.imageUrl());
+        if (reqBody.imageUrl() != null) {
+            product.setImageUrl(emptyToNull(reqBody.imageUrl()));
         }
-        if (reqBody.price() != null && reqBody.price() > 0) {
+        if (reqBody.price() != null) {
             product.setPrice(reqBody.price());
         }
         if (reqBody.onSale() != null) {
             product.setOnSale(reqBody.onSale());
         }
+    }
+
+    // 생성 시 안 보낸 선택 필드가 null로 저장되는 것과 맞추기 위해 빈 문자열은 null로 저장
+    private String emptyToNull(String value) {
+        return value.isBlank() ? null : value;
     }
     public void modify(Product product, boolean onSale) {
         product.setOnSale(onSale);

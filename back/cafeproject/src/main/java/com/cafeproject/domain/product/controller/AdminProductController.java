@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +67,9 @@ public class AdminProductController {
 
 
     public record PostModifyReqBody(
+            // null이면 유지, 값을 보냈다면 공백만으로는 안 됨 (상품명은 필수 컬럼)
             @Nullable
+            @Pattern(regexp = "(?s).*\\S.*", message = ProductValidationMessage.NAME_NOT_BLANK)
             String name,
 
             @Nullable

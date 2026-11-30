@@ -374,4 +374,96 @@ class AdminProductControllerTest {
 
         assertEquals(4, productService.count());
     }
+
+    // ===== #157 PUT 수정 규칙: null이면 유지, 0원·빈 문자열 반영, name은 공백 불가 =====
+
+    @Test
+    @DisplayName("상품 수정, 가격 0원 - 0원으로 반영")
+    void t15() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"price": 0}
+                                """)
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.price").value(0));
+
+        assertEquals(0, productService.findById(product.getId()).getPrice());
+    }
+
+    @Test
+    @DisplayName("상품 수정, 빈 문자열 - 해당 필드를 비움(null)")
+    void t16() throws Exception {
+        Product product = productService.findLatest();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"origin": "", "description": ""}
+                                """)
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk());
+
+        Product modified = productService.findById(product.getId());
+        assertNull(modified.getOrigin());
+        assertNull(modified.getDescription());
+    }
+
+    @Test
+    @DisplayName("상품 수정, 보내지 않은 필드 - 기존 값 유지")
+    void t17() throws Exception {
+        Product product = productService.findLatest();
+        String originalName = product.getName();
+        String originalOrigin = product.getOrigin();
+        String originalDescription = product.getDescription();
+        int originalPrice = product.getPrice();
+
+        ResultActions resultActions = mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}")
+        ).andDo(print());
+
+        resultActions.andExpect(status().isOk());
+
+        Product modified = productService.findById(product.getId());
+        assertEquals(originalName, modified.getName());
+        assertEquals(originalOrigin, modified.getOrigin());
+        assertEquals(originalDescription, modified.getDescription());
+        assertEquals(originalPrice, modified.getPrice());
+        assertTrue(modified.getOnSale());
+    }
+
+    @Test
+    @DisplayName("상품 수정, name 빈 문자열/공백 - 400 에러")
+    void t18() throws Exception {
+        Product product = productService.findLatest();
+        String originalName = product.getName();
+
+        for (String blankName : List.of("", "   ")) {
+            ResultActions resultActions = mvc.perform(
+                    put("/api/admin/products/%d".formatted(product.getId()))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name": "%s"}
+                                    """.formatted(blankName))
+            ).andDo(print());
+
+            CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+            resultActions.andExpect(status().is(error.getStatus().value()))
+                    .andExpect(jsonPath("$.code").value(error.getCode()))
+                    .andExpect(jsonPath("$.data[0].field").value("name"))
+                    .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.NAME_NOT_BLANK));
+        }
+
+        assertEquals(originalName, productService.findById(product.getId()).getName());
+    }
 }
