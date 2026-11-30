@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Nullable;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -106,15 +107,20 @@ public class AdminProductController {
     }
 
 
+    public record PatchOnSaleReqBody(
+            @NotNull(message = ProductValidationMessage.ON_SALE_REQUIRED)
+            Boolean onSale
+    ) {
+    }
     @PatchMapping("/{id}")
     @Transactional
     @Operation(summary = "onSale 수정")
     public RsData<Void> modify(
             @PathVariable long id,
-            @RequestBody boolean onSale
+            @RequestBody @Valid PatchOnSaleReqBody reqBody
     ) {
         Product product = productService.findById(id);
-        productService.modify(product, onSale);
+        productService.modify(product, reqBody.onSale());
 
         return new RsData<>(
                 HttpStatus.NO_CONTENT,
