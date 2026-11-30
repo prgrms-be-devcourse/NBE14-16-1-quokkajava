@@ -31,4 +31,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // 주문 상세 조회용 (#128): 주문 하나 + 상품 목록까지 한 번에
     @EntityGraph(attributePaths = {"items", "items.product"})
     Optional<Order> findWithItemsById(Long id);
+
+    @EntityGraph(attributePaths = {"items", "items.product"})
+    List<Order> findAllByOrderByCreateDateDesc();
 }

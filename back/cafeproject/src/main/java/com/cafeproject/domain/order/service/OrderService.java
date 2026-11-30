@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -33,15 +32,15 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    public List<Order> findAll() {
-        return orderRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAdminOrders() {
+        return orderRepository.findAllByOrderByCreateDateDesc()
+                .stream()
+                .map(OrderResponse::from)
+                .toList();
     }
 
     public Order save(Order order) {
         return orderRepository.save(order);
-    }
-
-    public Optional<Order> findById(long id) {
-        return orderRepository.findById(id);
     }
 }
