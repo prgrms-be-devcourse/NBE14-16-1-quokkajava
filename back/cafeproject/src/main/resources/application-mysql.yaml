@@ -1,0 +1,8 @@
+# 로컬 Docker MySQL 연결용 프로필
+# 실행: SPRING_PROFILES_ACTIVE=mysql ./gradlew bootRun
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:cafe}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${DB_USERNAME:cafe}
+    password: ${DB_PASSWORD:cafe}
+    driver-class-name: com.mysql.cj.jdbc.Driver
