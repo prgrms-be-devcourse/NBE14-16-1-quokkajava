@@ -32,7 +32,12 @@ public record ProductRequestDTO(
                 product.getDescription(),
                 product.getImageUrl(),
                 product.getPrice(),
-                product.getOnSale() == null ? true : product.getOnSale()
+                product.isOnSale()
         );
+    }
+
+    // onSale을 보내지 않으면 판매 중(true)으로 생성
+    public boolean onSaleOrDefault() {
+        return onSale == null || onSale;
     }
 }
