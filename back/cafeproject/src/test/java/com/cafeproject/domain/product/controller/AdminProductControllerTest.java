@@ -7,7 +7,6 @@ import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.globalExceptionHandler.CommonError;
 import com.cafeproject.global.globalExceptionHandler.ProductError;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,7 @@ class AdminProductControllerTest {
 
     @BeforeEach
     void setUp() {
-        productService.truncate();
+        productService.deleteAllInBatch();
 
         for (int i = 0; i < 4; i++) {
             ProductRequestDTO testData = new ProductRequestDTO(
