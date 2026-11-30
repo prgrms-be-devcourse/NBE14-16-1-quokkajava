@@ -7,3 +7,10 @@ spring:
   h2:
     console:
       enabled: true
+
+# 개발용 디버깅 로그: 쿼리에 바인딩된 값, 조회 결과 값, 트랜잭션 시작·종료
+logging:
+  level:
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.hibernate.orm.jdbc.extract: TRACE
+    org.springframework.transaction.interceptor: TRACE
