@@ -28,4 +28,13 @@ public class ApiAdminOrderController {
     public OrderResponse getItem(@PathVariable long id){
         return orderService.getOrder(id);
     }
+
+    @GetMapping("/{id}")
+    @Transactional(readOnly = true)
+    @Operation(summary = "단건 조회")
+    public OrderResponse getItem(@PathVariable long id){
+        Order order = orderService.findById(id).get();
+
+        return OrderResponse.from(order);
+    }
 }
