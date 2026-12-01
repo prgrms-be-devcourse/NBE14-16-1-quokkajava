@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent, MouseEvent } from "react";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import type { Order, OrderItem } from "@/types/order";
+import type { Order, OrderItem, OrderStatus } from "@/types/order";
 import OrderStatusSelect from "./OrderStatusSelect";
 
 // 예: "에티오피아 예가체프 ×2 외 1건"
@@ -21,10 +21,11 @@ function isInsideControl(target: EventTarget): boolean {
 type Props = {
   order: Order;
   onOpen: (orderId: number) => void;
+  onStatusChanged: (orderId: number, status: OrderStatus) => void;
 };
 
 // 행 어디를 눌러도(또는 포커스 후 Enter) 상세 모달이 열린다
-export default function OrderRow({ order, onOpen }: Props) {
+export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
   function handleClick(e: MouseEvent) {
     if (isInsideControl(e.target)) return;
     onOpen(order.orderId);
@@ -52,7 +53,11 @@ export default function OrderRow({ order, onOpen }: Props) {
         <p className="text-xs tabular-nums text-zinc-500">우편번호 {order.zipcode}</p>
       </td>
       <td className="min-w-40 px-4 py-3">
-        <OrderStatusSelect orderId={order.orderId} status={order.status} />
+        <OrderStatusSelect
+          orderId={order.orderId}
+          status={order.status}
+          onSettled={(changed) => changed && onStatusChanged(order.orderId, changed)}
+        />
       </td>
       <td className="min-w-40 px-4 py-3">{summarizeItems(order.items)}</td>
       <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{formatPrice(order.totalPrice)}</td>
