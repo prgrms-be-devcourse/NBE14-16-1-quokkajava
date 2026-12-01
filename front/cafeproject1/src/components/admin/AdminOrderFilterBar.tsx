@@ -5,6 +5,12 @@ import { ORDER_STATUS_LABEL, type OrderStatus } from "@/types/order";
 
 const STATUSES = Object.keys(ORDER_STATUS_LABEL) as OrderStatus[];
 
+const LABEL = "flex flex-col gap-1 text-xs text-zinc-500";
+// dark:[color-scheme:dark]: 다크 모드에서 날짜 입력의 달력 아이콘과 select 화살표가 밝게 보이게 한다
+const FIELD =
+  "h-9 rounded-md border border-zinc-300 bg-transparent px-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-zinc-200 dark:border-zinc-700 dark:[color-scheme:dark] dark:focus:ring-zinc-800";
+const BUTTON = "h-9 whitespace-nowrap rounded-md px-4 text-sm";
+
 type Props = {
   status?: OrderStatus;
   deliveryDate?: string;
@@ -37,10 +43,12 @@ export default function AdminOrderFilterBar({ status, deliveryDate }: Props) {
 
   return (
     // URL이 바뀌면(초기화, 뒤로 가기) 입력칸도 URL 값으로 다시 채운다
-    <form key={`${status}|${deliveryDate}`} role="search" aria-label="주문 필터" onSubmit={submit}>
-      <label>
-        상태{" "}
-        <select name="status" defaultValue={status ?? ""}>
+    <form key={`${status}|${deliveryDate}`} role="search" aria-label="주문 필터" onSubmit={submit}
+      className="flex flex-wrap items-end gap-3"
+    >
+      <label className={LABEL}>
+        상태
+        <select name="status" defaultValue={status ?? ""} className={FIELD}>
           <option value="">전체</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -48,13 +56,23 @@ export default function AdminOrderFilterBar({ status, deliveryDate }: Props) {
             </option>
           ))}
         </select>
-      </label>{" "}
-      <label>
-        배송일 <input type="date" name="deliveryDate" defaultValue={deliveryDate ?? ""} />
-      </label>{" "}
-      <button type="submit">조회</button>{" "}
+      </label>
+      <label className={LABEL}>
+        배송일
+        <input type="date" name="deliveryDate" defaultValue={deliveryDate ?? ""} className={FIELD} />
+      </label>
+      <button
+        type="submit"
+        className={`${BUTTON} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300`}
+      >
+        조회
+      </button>
       {(status || deliveryDate) && (
-        <button type="button" onClick={() => apply({ status: "", deliveryDate: "" })}>
+        <button
+          type="button"
+          onClick={() => apply({ status: "", deliveryDate: "" })}
+          className={`${BUTTON} border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900`}
+        >
           초기화
         </button>
       )}

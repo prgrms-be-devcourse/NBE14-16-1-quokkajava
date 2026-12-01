@@ -60,27 +60,39 @@ export default async function AdminOrderTable({ searchParams }: Props) {
   }
 
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-4">
       <AdminOrderFilterBar status={filter.status} deliveryDate={filter.deliveryDate} />
       {error || !result ? (
-        <p role="alert">{error}</p>
+        <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {error}
+        </p>
       ) : (
         <>
-          <p>
-            총 {result.totalElements}건 <PageSizeSelect size={size} />
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-zinc-500">
+              총 <span className="tabular-nums">{result.totalElements}</span>건
+            </p>
+            <PageSizeSelect size={size} />
+          </div>
           {result.content.length === 0 ? (
-            <p>{filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}</p>
+            <p className="py-16 text-center text-zinc-500">
+              {filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}
+            </p>
           ) : (
             <AdminOrderList orders={result.content} />
           )}
           <Pagination page={page} totalPages={result.totalPages} hrefFor={(n) => pageHref(filter, size, n)} />
         </>
       )}
-    </>
+    </div>
   );
 }
 
 export function AdminOrderTableSkeleton() {
-  return <p>불러오는 중...</p>;
+  return (
+    <div aria-busy="true" aria-label="주문 불러오는 중" className="flex flex-col gap-4">
+      <div className="h-9 w-80 max-w-full animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
+      <div className="h-64 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+    </div>
+  );
 }
