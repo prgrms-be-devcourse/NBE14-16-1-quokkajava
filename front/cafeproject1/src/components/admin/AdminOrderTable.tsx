@@ -1,25 +1,15 @@
+import Pagination from "@/components/Pagination";
 import { ApiError } from "@/lib/api/client";
-import {
-  DEFAULT_PAGE_SIZE,
-  PAGE_SIZES,
-  getAdminOrders,
-  type AdminOrderFilter,
-  type AdminOrderPage,
-} from "@/lib/api/adminOrder";
-import { ORDER_STATUS_LABEL, type OrderStatus } from "@/types/order";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, getAdminOrders, type AdminOrderFilter } from "@/lib/api/adminOrder";
+import { parsePage } from "@/lib/pagination";
+import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/types/order";
+import type { PageDto } from "@/types/page";
 import AdminOrderFilterBar from "./AdminOrderFilterBar";
 import AdminOrderList from "./AdminOrderList";
-import AdminOrderPagination from "./AdminOrderPagination";
 import PageSizeSelect from "./PageSizeSelect";
 
 type SearchParam = string | string[] | undefined;
 type SearchParams = Record<string, SearchParam>;
-
-// URL의 page는 사람이 읽는 1부터, API의 page는 0부터
-function parsePage(value: SearchParam): number {
-  const n = typeof value === "string" ? Number(value) : NaN;
-  return Number.isInteger(n) && n >= 1 ? n : 1;
-}
 
 // 고를 수 있는 크기가 아니면 기본값
 function parseSize(value: SearchParam): number {
@@ -39,13 +29,15 @@ function parseDate(value: SearchParam): string | undefined {
   return !isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : undefined;
 }
 
-// 페이지 링크에 이어 붙일 쿼리. 정리된 값만 넣어 URL의 잘못된 값이 링크로 퍼지지 않게 한다
-function toBaseQuery(filter: AdminOrderFilter, size: number): Record<string, string> {
-  const query: Record<string, string> = {};
-  if (filter.status) query.status = filter.status;
-  if (filter.deliveryDate) query.deliveryDate = filter.deliveryDate;
-  if (size !== DEFAULT_PAGE_SIZE) query.size = String(size);
-  return query;
+// 필터·크기를 유지한 페이지 주소. 정리된 값만 넣어 URL의 잘못된 값이 링크로 퍼지지 않게 한다
+function pageHref(filter: AdminOrderFilter, size: number, page: number): string {
+  const query = new URLSearchParams();
+  if (filter.status) query.set("status", filter.status);
+  if (filter.deliveryDate) query.set("deliveryDate", filter.deliveryDate);
+  if (size !== DEFAULT_PAGE_SIZE) query.set("size", String(size));
+  if (page > 1) query.set("page", String(page));
+  const qs = query.toString();
+  return qs ? `/admin/orders?${qs}` : "/admin/orders";
 }
 
 type Props = {
@@ -59,7 +51,7 @@ export default async function AdminOrderTable({ searchParams }: Props) {
   const filter: AdminOrderFilter = { status: parseStatus(params.status), deliveryDate: parseDate(params.deliveryDate) };
   const filtered = Boolean(filter.status || filter.deliveryDate);
 
-  let result: AdminOrderPage | null = null;
+  let result: PageDto<Order> | null = null;
   let error: string | null = null;
   try {
     result = await getAdminOrders(filter, page - 1, size);
@@ -82,7 +74,7 @@ export default async function AdminOrderTable({ searchParams }: Props) {
           ) : (
             <AdminOrderList orders={result.content} />
           )}
-          <AdminOrderPagination baseQuery={toBaseQuery(filter, size)} page={page} totalPages={result.totalPages} />
+          <Pagination page={page} totalPages={result.totalPages} hrefFor={(n) => pageHref(filter, size, n)} />
         </>
       )}
     </>
