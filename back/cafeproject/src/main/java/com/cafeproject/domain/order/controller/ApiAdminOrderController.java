@@ -1,5 +1,6 @@
 package com.cafeproject.domain.order.controller;
 
+import com.cafeproject.domain.order.dto.OrderPageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.OrderStatus;
 import com.cafeproject.domain.order.service.OrderService;
@@ -19,14 +20,25 @@ import java.util.List;
 public class ApiAdminOrderController {
     private final OrderService orderService;
 
-    //관리자 주문 목록 조회
+    //관리자 주문 목록 조회 old
     @GetMapping
     @Operation(summary = "다건 조회")
-    public RsData<List<OrderResponse>> getItems(){
+    public RsData<List<OrderResponse>> getItemsOld(){
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 목록 조회 성공",
                 orderService.getAdminOrders()
+        );
+    }
+
+    //관리자 주문 목록 조회(페이징)
+    @GetMapping
+    @Operation(summary = "다건 조회 페이징")
+    public RsData<OrderPageDto> getItems(){
+        return new RsData<>(
+                HttpStatus.OK,
+                "주문 목록 조회 성공",
+                orderService.getAdminOrdersPage()
         );
     }
 
