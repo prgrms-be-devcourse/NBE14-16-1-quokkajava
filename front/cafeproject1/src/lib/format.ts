@@ -9,3 +9,9 @@ export function formatPrice(price: number): string {
 export function formatDateTime(value: string): string {
   return value.replace("T", " ").slice(0, 16);
 }
+
+// "2026-12-01" → "12월 1일 배송 시작" (백엔드 LocalDate 문자열)
+export function formatDeliveryDate(date: string): string {
+  const [, month, day] = date.split("-");
+  return `${Number(month)}월 ${Number(day)}일 배송 시작`;
+}
