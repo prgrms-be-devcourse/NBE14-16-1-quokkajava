@@ -45,7 +45,7 @@ public class ApiAdminOrderController {
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 목록 조회 성공",
-                orderService.getAdminOrders()
+                orderService.getAdminOrders(status, deliveryDate, page, size)
         );
     }
 
