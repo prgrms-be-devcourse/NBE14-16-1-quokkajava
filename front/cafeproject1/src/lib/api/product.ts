@@ -4,7 +4,7 @@ import type {
   ProductCreateRequest,
   ProductModifyRequest,
 } from "@/types/product";
-import type { PageResponse } from "@/types/page";
+import type { PageDto } from "@/types/page";
 import { apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 // ── 고객 ──────────────────────────────────────────
@@ -13,7 +13,7 @@ import { apiGet, apiPatch, apiPost, apiPut } from "./client";
 export const CUSTOMER_PAGE_SIZE = 12;
 
 export function getProducts(page = 0, size = CUSTOMER_PAGE_SIZE) {
-  return apiGet<PageResponse<CustomerProduct>>(`/api/products?page=${page}&size=${size}`);
+  return apiGet<PageDto<CustomerProduct>>(`/api/products?page=${page}&size=${size}`);
 }
 
 // 판매 중인 상품 단건
@@ -29,7 +29,7 @@ export const ADMIN_PAGE_SIZE = 20;
 export function getAdminProducts({ onSale, page = 0, size = ADMIN_PAGE_SIZE }: { onSale?: boolean; page?: number; size?: number } = {}) {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (onSale !== undefined) query.set("onSale", String(onSale));
-  return apiGet<PageResponse<AdminProduct>>(`/api/admin/products?${query}`);
+  return apiGet<PageDto<AdminProduct>>(`/api/admin/products?${query}`);
 }
 
 export function getAdminProduct(id: number) {

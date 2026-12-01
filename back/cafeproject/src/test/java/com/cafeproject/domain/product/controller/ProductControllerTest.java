@@ -58,8 +58,7 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(12))
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.totalPages").value(1))
-                .andExpect(jsonPath("$.hasNext").value(false));
+                .andExpect(jsonPath("$.totalPages").value(1));
 
         // 단건 조회: 판매 중인 상품
         Product onSaleProduct = productService.findByName("name0").getFirst();
@@ -90,14 +89,12 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("name2"))
                 .andExpect(jsonPath("$.totalElements").value(2))
-                .andExpect(jsonPath("$.totalPages").value(2))
-                .andExpect(jsonPath("$.hasNext").value(true));
+                .andExpect(jsonPath("$.totalPages").value(2));
 
         mvc.perform(get("/api/products").param("page", "1").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].name").value("name0"))
-                .andExpect(jsonPath("$.page").value(1))
-                .andExpect(jsonPath("$.hasNext").value(false));
+                .andExpect(jsonPath("$.page").value(1));
 
         // 마지막 페이지를 넘으면 빈 목록
         mvc.perform(get("/api/products").param("page", "5").param("size", "1"))

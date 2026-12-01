@@ -186,8 +186,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(products.size()))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
-                .andExpect(jsonPath("$.totalElements").value(products.size()))
-                .andExpect(jsonPath("$.hasNext").value(false));
+                .andExpect(jsonPath("$.totalElements").value(products.size()));
 
         for (int i = 0; i < products.size(); i++) {
             Product product = products.get(i);
@@ -235,8 +234,7 @@ class AdminProductControllerTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].id").value(offSaleProduct.getId()))
                 .andExpect(jsonPath("$.totalElements").value(total))
-                .andExpect(jsonPath("$.totalPages").value(total))
-                .andExpect(jsonPath("$.hasNext").value(true));
+                .andExpect(jsonPath("$.totalPages").value(total));
 
         // 판매중만 1개씩: 판매중지 상품은 빠지고 개수도 판매중 기준
         mvc.perform(get("/api/admin/products").param("onSale", "true").param("page", "0").param("size", "1"))

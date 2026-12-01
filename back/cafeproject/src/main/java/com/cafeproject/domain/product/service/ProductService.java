@@ -7,7 +7,7 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
-import com.cafeproject.global.page.PageResponse;
+import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -28,6 +28,13 @@ import java.util.Objects;
 public class ProductService {
     // 목록은 최신 등록순으로 고정한다 (#199, 정렬 파라미터는 받지 않음)
     private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "id");
+    // 목록 한 번에 요청할 수 있는 최대 개수
+    private static final int MAX_PAGE_SIZE = 100;
+
+    // 요청 값 보정: page는 0 이상, size는 1~MAX_PAGE_SIZE (범위를 벗어나면 에러 대신 가까운 값으로 맞춘다)
+    private static PageRequest pageRequest(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_PAGE_SIZE), LATEST_FIRST);
+    }
 
     private final ProductRepository productRepository;
     private final ProductImageStorage productImageStorage;
@@ -35,12 +42,12 @@ public class ProductService {
     // ===== 관리자 API용: 엔티티 대신 AdminProductResponse 반환 =====
 
     // 관리자 상품 목록 (페이지 단위, #199). onSale이 null이면 전체, 아니면 판매중/판매중지만
-    public PageResponse<AdminProductResponse> getAdminProducts(Boolean onSale, int page, int size) {
-        PageRequest pageRequest = PageResponse.pageRequest(page, size, LATEST_FIRST);
+    public PageDto<AdminProductResponse> getAdminProducts(Boolean onSale, int page, int size) {
+        PageRequest pageRequest = pageRequest(page, size);
         Page<Product> products = onSale == null
                 ? productRepository.findAll(pageRequest)
                 : productRepository.findByOnSale(onSale, pageRequest);
-        return PageResponse.from(products, AdminProductResponse::from);
+        return PageDto.from(products, AdminProductResponse::from);
     }
 
     public AdminProductResponse getAdminProduct(Long id) {
@@ -50,9 +57,9 @@ public class ProductService {
     // ===== 고객 API용 =====
 
     // 판매 중인 상품 목록 (페이지 단위, #199)
-    public PageResponse<CustomerProductDTO> getOnSaleProducts(int page, int size) {
-        return PageResponse.from(
-                productRepository.findByOnSaleTrue(PageResponse.pageRequest(page, size, LATEST_FIRST)),
+    public PageDto<CustomerProductDTO> getOnSaleProducts(int page, int size) {
+        return PageDto.from(
+                productRepository.findByOnSaleTrue(pageRequest(page, size)),
                 CustomerProductDTO::new
         );
     }

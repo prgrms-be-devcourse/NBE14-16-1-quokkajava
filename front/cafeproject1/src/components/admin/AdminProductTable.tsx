@@ -4,7 +4,7 @@ import { getAdminProducts } from "@/lib/api/product";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { parsePage } from "@/lib/pagination";
 import type { AdminProduct } from "@/types/product";
-import type { PageResponse } from "@/types/page";
+import type { PageDto } from "@/types/page";
 import Pagination from "@/components/Pagination";
 import ProductImage from "@/components/product/ProductImage";
 import OnSaleToggle from "./OnSaleToggle";
@@ -60,7 +60,7 @@ export default async function AdminProductTable({ searchParams }: Props) {
   const active = toFilter(onSale);
   const page = parsePage(params.page);
 
-  let result: PageResponse<AdminProduct> | null = null;
+  let result: PageDto<AdminProduct> | null = null;
   let error: string | null = null;
   try {
     result = await getAdminProducts({ onSale, page: page - 1 });

@@ -3,7 +3,7 @@ import { ApiError } from "@/lib/api/client";
 import { getProducts } from "@/lib/api/product";
 import { parsePage } from "@/lib/pagination";
 import type { CustomerProduct } from "@/types/product";
-import type { PageResponse } from "@/types/page";
+import type { PageDto } from "@/types/page";
 import Pagination from "@/components/Pagination";
 import ProductCard from "./ProductCard";
 
@@ -20,7 +20,7 @@ type Props = {
 export default async function ProductList({ searchParams }: Props) {
   const page = parsePage((await searchParams).page);
 
-  let result: PageResponse<CustomerProduct>;
+  let result: PageDto<CustomerProduct>;
   try {
     result = await getProducts(page - 1);
   } catch (e) {

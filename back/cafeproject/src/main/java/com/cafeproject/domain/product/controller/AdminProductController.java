@@ -8,7 +8,7 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductImageStorage;
 import com.cafeproject.domain.product.service.ProductService;
-import com.cafeproject.global.page.PageResponse;
+import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.global.rsData.RsData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,7 +30,7 @@ public class AdminProductController {
     // GET /api/admin/products?onSale=true&page=0&size=20 (onSale 생략 = 전체, page는 0부터, 최신 등록순)
     @GetMapping
     @Operation(summary = "다건 조회 (페이징, onSale 필터)")
-    public PageResponse<AdminProductResponse> getAllItems(
+    public PageDto<AdminProductResponse> getAllItems(
             @RequestParam(required = false) Boolean onSale,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
