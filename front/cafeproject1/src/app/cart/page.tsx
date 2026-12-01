@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import ProductImage from "@/components/product/ProductImage";
-import { MAX_QUANTITY, removeFromCart, updateQuantity, type CartItem } from "@/lib/cart";
+import { MAX_QUANTITY, getCart, removeFromCart, updateQuantity, type CartItem } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "@/lib/useCart";
 
@@ -71,6 +71,12 @@ function CartRow({ item }: { item: CartItem }) {
     updateQuantity(item.productId, Math.max(next, 1)); // 0으로 지우는 건 "빼기" 버튼으로만
   }
 
+  // +/−는 화면 값이 아니라 저장된 최신 수량 기준 (빠르게 연속 클릭해도 누락 없음)
+  function step(delta: number) {
+    const current = getCart().find((c) => c.productId === item.productId)?.quantity ?? item.quantity;
+    change(current + delta);
+  }
+
   return (
     <li className="flex items-center gap-4 py-4">
       <Link
@@ -90,7 +96,7 @@ function CartRow({ item }: { item: CartItem }) {
       <div className="flex items-center overflow-hidden rounded-md border border-zinc-300 text-sm dark:border-zinc-700">
         <button
           type="button"
-          onClick={() => change(item.quantity - 1)}
+          onClick={() => step(-1)}
           disabled={item.quantity <= 1}
           aria-label={`${item.name} 수량 줄이기`}
           className={stepBtn}
@@ -109,7 +115,7 @@ function CartRow({ item }: { item: CartItem }) {
         />
         <button
           type="button"
-          onClick={() => change(item.quantity + 1)}
+          onClick={() => step(1)}
           disabled={item.quantity >= MAX_QUANTITY}
           aria-label={`${item.name} 수량 늘리기`}
           className={stepBtn}
