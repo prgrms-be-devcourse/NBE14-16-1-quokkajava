@@ -10,6 +10,8 @@ import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import com.cafeproject.global.page.PageResponse;
 import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,16 +34,13 @@ public class ProductService {
 
     // ===== 관리자 API용: 엔티티 대신 AdminProductResponse 반환 =====
 
-    public List<AdminProductResponse> getAdminProducts() {
-        return productRepository.findAll().stream()
-                .map(AdminProductResponse::from)
-                .toList();
-    }
-
-    public List<AdminProductResponse> getAdminProducts(boolean onSale) {
-        return productRepository.findByOnSale(onSale).stream()
-                .map(AdminProductResponse::from)
-                .toList();
+    // 관리자 상품 목록 (페이지 단위, #199). onSale이 null이면 전체, 아니면 판매중/판매중지만
+    public PageResponse<AdminProductResponse> getAdminProducts(Boolean onSale, int page, int size) {
+        PageRequest pageRequest = PageResponse.pageRequest(page, size, LATEST_FIRST);
+        Page<Product> products = onSale == null
+                ? productRepository.findAll(pageRequest)
+                : productRepository.findByOnSale(onSale, pageRequest);
+        return PageResponse.from(products, AdminProductResponse::from);
     }
 
     public AdminProductResponse getAdminProduct(Long id) {

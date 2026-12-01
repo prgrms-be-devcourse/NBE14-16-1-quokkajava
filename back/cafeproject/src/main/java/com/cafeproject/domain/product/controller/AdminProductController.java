@@ -8,6 +8,7 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.service.ProductImageStorage;
 import com.cafeproject.domain.product.service.ProductService;
+import com.cafeproject.global.page.PageResponse;
 import com.cafeproject.global.rsData.RsData;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,7 +18,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.util.List;
 
 @RequestMapping("/api/admin/products")
 @RestController
@@ -27,17 +27,15 @@ public class AdminProductController {
     private final ProductService productService;
     private final ProductImageStorage productImageStorage;
 
+    // GET /api/admin/products?onSale=true&page=0&size=20 (onSale 생략 = 전체, page는 0부터, 최신 등록순)
     @GetMapping
-    @Operation(summary = "다건 조회")
-    public List<AdminProductResponse> getAllItems() {
-        return productService.getAdminProducts();
-    }
-
-    // GET /api/admin/products?onSale=true
-    @GetMapping(params = "onSale")
-    @Operation(summary = "다건 조회 + 쿼리 온세일")
-    public List<AdminProductResponse> getItems(@RequestParam boolean onSale) {
-        return productService.getAdminProducts(onSale);
+    @Operation(summary = "다건 조회 (페이징, onSale 필터)")
+    public PageResponse<AdminProductResponse> getAllItems(
+            @RequestParam(required = false) Boolean onSale,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        return productService.getAdminProducts(onSale, page, size);
     }
 
     @GetMapping("/{id}")

@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -174,22 +175,29 @@ class AdminProductControllerTest {
                 get("/api/admin/products")
         ).andDo(print());
 
-        List<Product> products = productService.findAll();
+        // 최신 등록순(id 내림차순)
+        List<Product> products = productService.findAll().stream()
+                .sorted(Comparator.comparing(Product::getId).reversed())
+                .toList();
 
         resultActions.andExpect(status().isOk())
                 .andExpect(handler().handlerType(AdminProductController.class))
                 .andExpect(handler().methodName("getAllItems"))
-                .andExpect(jsonPath("$.length()").value(products.size()));
+                .andExpect(jsonPath("$.content.length()").value(products.size()))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(20))
+                .andExpect(jsonPath("$.totalElements").value(products.size()))
+                .andExpect(jsonPath("$.hasNext").value(false));
 
         for (int i = 0; i < products.size(); i++) {
             Product product = products.get(i);
             resultActions
-                    .andExpect(jsonPath("$[%d].id".formatted(i)).value(product.getId()))
-                    .andExpect(jsonPath("$[%d].name".formatted(i)).value(product.getName()))
-                    .andExpect(jsonPath("$[%d].origin".formatted(i)).value(product.getOrigin()))
-                    .andExpect(jsonPath("$[%d].description".formatted(i)).value(product.getDescription()))
-                    .andExpect(jsonPath("$[%d].price".formatted(i)).value(product.getPrice()))
-                    .andExpect(jsonPath("$[%d].onSale".formatted(i)).value(product.isOnSale()));
+                    .andExpect(jsonPath("$.content[%d].id".formatted(i)).value(product.getId()))
+                    .andExpect(jsonPath("$.content[%d].name".formatted(i)).value(product.getName()))
+                    .andExpect(jsonPath("$.content[%d].origin".formatted(i)).value(product.getOrigin()))
+                    .andExpect(jsonPath("$.content[%d].description".formatted(i)).value(product.getDescription()))
+                    .andExpect(jsonPath("$.content[%d].price".formatted(i)).value(product.getPrice()))
+                    .andExpect(jsonPath("$.content[%d].onSale".formatted(i)).value(product.isOnSale()));
         }
     }
 
@@ -206,10 +214,41 @@ class AdminProductControllerTest {
 
         resultActions.andExpect(status().isOk())
                 .andExpect(handler().handlerType(AdminProductController.class))
-                .andExpect(handler().methodName("getItems"))
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(offSaleProduct.getId()))
-                .andExpect(jsonPath("$[0].onSale").value(false));
+                .andExpect(handler().methodName("getAllItems"))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(offSaleProduct.getId()))
+                .andExpect(jsonPath("$.content[0].onSale").value(false));
+    }
+
+    @Test
+    @DisplayName("상품 다건 조회 페이징: 판매 상태 필터와 page·size를 함께 쓴다")
+    void t6_1() throws Exception {
+        Product offSaleProduct = productService.findLatest();
+        productService.changeOnSale(offSaleProduct.getId(), false);
+        long total = productService.count();
+        long onSaleCount = productService.findByOnSale(true).size();
+
+        // 전체를 1개씩: 첫 페이지는 가장 최근 상품, 다음 페이지가 있다
+        mvc.perform(get("/api/admin/products").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(offSaleProduct.getId()))
+                .andExpect(jsonPath("$.totalElements").value(total))
+                .andExpect(jsonPath("$.totalPages").value(total))
+                .andExpect(jsonPath("$.hasNext").value(true));
+
+        // 판매중만 1개씩: 판매중지 상품은 빠지고 개수도 판매중 기준
+        mvc.perform(get("/api/admin/products").param("onSale", "true").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].onSale").value(true))
+                .andExpect(jsonPath("$.totalElements").value(onSaleCount));
+
+        // 범위를 벗어난 값은 보정 (음수 page → 0, size 0 → 1)
+        mvc.perform(get("/api/admin/products").param("page", "-3").param("size", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(1));
     }
 
     @Test

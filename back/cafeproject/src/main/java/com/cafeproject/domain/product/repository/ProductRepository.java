@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface ProductRepository extends JpaRepository<Product, Long>  {
     List<Product> findByName(String name);
     List<Product> findByOnSale(boolean onSale);
+    Page<Product> findByOnSale(boolean onSale, Pageable pageable);
     List<Product> findByOnSaleTrue();
     Page<Product> findByOnSaleTrue(Pageable pageable);
 
