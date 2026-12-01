@@ -8,6 +8,12 @@ export async function getAdminOrders(): Promise<Order[]> {
   return rs.data ?? [];
 }
 
+// 없는 주문은 404 ORDER_NOT_FOUND
+export async function getAdminOrder(id: number): Promise<Order> {
+  const rs = await apiGet<RsData<Order>>(`/api/admin/orders/${id}`);
+  return rs.data!;
+}
+
 // 허용되지 않는 전이는 409 INVALID_STATUS_TRANSITION
 export async function changeOrderStatus(id: number, status: OrderStatus): Promise<Order> {
   const rs = await apiPatch<Order>(`/api/admin/orders/${id}`, { status });
