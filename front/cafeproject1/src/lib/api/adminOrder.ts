@@ -15,10 +15,18 @@ export type AdminOrderPage = {
 export const PAGE_SIZES = [20, 50, 80, 100] as const;
 export const DEFAULT_PAGE_SIZE = 20;
 
+// 목록 필터. 값이 없으면 전체
+export type AdminOrderFilter = {
+  status?: OrderStatus;
+  deliveryDate?: string; // "2026-12-01"
+};
+
 // 관리자 주문 API도 GET이 RsData로 감싸서 온다 (order.ts와 같음)
 // page는 0부터 시작, size는 1~100 (범위 밖이면 400)
-export async function getAdminOrders(page: number, size: number): Promise<AdminOrderPage> {
+export async function getAdminOrders(filter: AdminOrderFilter, page: number, size: number): Promise<AdminOrderPage> {
   const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (filter.status) query.set("status", filter.status);
+  if (filter.deliveryDate) query.set("deliveryDate", filter.deliveryDate);
   const rs = await apiGet<RsData<AdminOrderPage>>(`/api/admin/orders?${query}`);
   return rs.data!;
 }
