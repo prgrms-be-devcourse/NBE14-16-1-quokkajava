@@ -7,7 +7,7 @@ import { changeOrderStatus } from "@/lib/api/adminOrder";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "@/types/order";
 import OrderStatusBadge, { ORDER_STATUS_TONE } from "./OrderStatusBadge";
 
-const BTN = "whitespace-nowrap rounded-md border px-3 py-1 text-xs";
+const BTN = "whitespace-nowrap rounded-md border px-2 py-1 text-xs";
 const NEUTRAL = `${BTN} border-zinc-300 text-foreground hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900`;
 const DANGER = `${BTN} border-red-300 text-red-600 hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950`;
 
@@ -59,33 +59,33 @@ export default function OrderStatusSelect({ orderId, status }: Props) {
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <select
-        aria-label={`${orderId}번 주문 상태`}
-        value={selected ?? status}
-        onChange={(e) => handleChange(e.target.value as OrderStatus)}
-        disabled={pending || confirmingCancel}
-        className={`h-7 cursor-pointer rounded-full pl-2 pr-1 text-xs outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-default disabled:opacity-60 dark:[color-scheme:dark] dark:focus:ring-zinc-700 ${ORDER_STATUS_TONE[status]}`}
-      >
-        {[status, ...options].map((s) => (
-          <option key={s} value={s}>
-            {ORDER_STATUS_LABEL[s]}
-          </option>
-        ))}
-      </select>
-      {confirmingCancel && (
-        <>
-          <span className="whitespace-nowrap text-xs text-zinc-500">취소할까요?</span>
-          <span className="flex gap-1">
-            <button type="button" onClick={() => submit("CANCELED")} className={DANGER}>
-              확인
-            </button>
-            <button type="button" onClick={() => setSelected(null)} className={NEUTRAL}>
-              돌아가기
-            </button>
-          </span>
-        </>
+      {confirmingCancel ? (
+        // 확인 버튼을 select 자리에 같은 높이로 둬서 행 높이가 바뀌지 않게 한다
+        <span role="group" aria-label={`${orderId}번 주문 취소 확인`} className="flex h-7 items-center gap-1">
+          <button type="button" onClick={() => submit("CANCELED")} className={DANGER}>
+            취소 확인
+          </button>
+          <button type="button" onClick={() => setSelected(null)} className={NEUTRAL}>
+            돌아가기
+          </button>
+        </span>
+      ) : (
+        <select
+          aria-label={`${orderId}번 주문 상태`}
+          value={selected ?? status}
+          onChange={(e) => handleChange(e.target.value as OrderStatus)}
+          disabled={pending}
+          aria-busy={pending}
+          className={`h-7 cursor-pointer rounded-full pl-2 pr-1 text-xs outline-none focus:ring-2 focus:ring-zinc-300 disabled:animate-pulse disabled:cursor-default dark:[color-scheme:dark] dark:focus:ring-zinc-700 ${ORDER_STATUS_TONE[selected ?? status]}`}
+        >
+          {[status, ...options].map((s) => (
+            <option key={s} value={s}>
+              {ORDER_STATUS_LABEL[s]}
+            </option>
+          ))}
+        </select>
       )}
-      {pending && <span className="whitespace-nowrap text-xs text-zinc-500">처리 중…</span>}
+      {pending && <span className="sr-only">처리 중…</span>}
       {error && (
         <span role="alert" className="text-xs text-red-600 dark:text-red-400">
           {error}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import { ApiError } from "@/lib/api/client";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, getAdminOrders, type AdminOrderFilter } from "@/lib/api/adminOrder";
@@ -74,7 +75,15 @@ export default async function AdminOrderTable({ searchParams }: Props) {
             </p>
             <PageSizeSelect size={size} />
           </div>
-          {result.content.length === 0 ? (
+          {result.content.length === 0 && result.totalElements > 0 ? (
+            // 마지막 페이지를 넘는 주소로 들어온 경우
+            <p className="py-16 text-center text-zinc-500">
+              해당 페이지에 주문이 없습니다.{" "}
+              <Link href={pageHref(filter, size, 1)} className="underline">
+                첫 페이지로
+              </Link>
+            </p>
+          ) : result.content.length === 0 ? (
             <p className="py-16 text-center text-zinc-500">
               {filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}
             </p>

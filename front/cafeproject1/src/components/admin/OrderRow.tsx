@@ -41,8 +41,8 @@ export default function OrderRow({ order, onOpen }: Props) {
       onKeyDown={handleKeyDown}
       tabIndex={0}
       aria-label={`${order.orderId}번 주문 상세 보기`}
-      className={`cursor-pointer outline-none hover:bg-zinc-50 focus-visible:bg-zinc-100 dark:hover:bg-zinc-900/60 dark:focus-visible:bg-zinc-900 ${
-        order.status === "CANCELED" ? "text-zinc-400" : ""
+      className={`cursor-pointer hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 dark:hover:bg-zinc-900/60 dark:focus-visible:outline-zinc-100 ${
+        order.status === "CANCELED" ? "text-zinc-500 dark:text-zinc-400" : ""
       }`}
     >
       <td className="px-4 py-3 tabular-nums">{order.orderId}</td>
@@ -51,7 +51,7 @@ export default function OrderRow({ order, onOpen }: Props) {
         {order.address}
         <p className="text-xs tabular-nums text-zinc-500">우편번호 {order.zipcode}</p>
       </td>
-      <td className="px-4 py-3">
+      <td className="min-w-40 px-4 py-3">
         <OrderStatusSelect orderId={order.orderId} status={order.status} />
       </td>
       <td className="min-w-40 px-4 py-3">{summarizeItems(order.items)}</td>
