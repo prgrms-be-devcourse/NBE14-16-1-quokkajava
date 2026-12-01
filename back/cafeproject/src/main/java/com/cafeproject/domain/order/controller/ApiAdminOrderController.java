@@ -1,6 +1,6 @@
 package com.cafeproject.domain.order.controller;
 
-import com.cafeproject.domain.order.dto.OrderPageDto;
+import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.OrderStatus;
 import com.cafeproject.domain.order.service.OrderService;
@@ -36,7 +36,7 @@ public class ApiAdminOrderController {
     //관리자 주문 목록 조회(페이징)
     @GetMapping
     @Operation(summary = "다건 조회 페이징")
-    public RsData<OrderPageDto> getItems(
+    public RsData<PageDto<OrderResponse>> getItems(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) LocalDate deliveryDate,
             @RequestParam(defaultValue = "0") @Min(0) int page,
