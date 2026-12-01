@@ -1,6 +1,7 @@
 package com.cafeproject.domain.order.service;
 
 import com.cafeproject.domain.order.dto.OrderCreateRequest;
+import com.cafeproject.domain.order.dto.OrderPageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
 import com.cafeproject.domain.order.entity.OrderStatus;
@@ -12,6 +13,9 @@ import com.cafeproject.domain.product.exception.ProductError;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,13 +46,13 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    @Transactional(readOnly = true)
-    public List<OrderResponse> getAdminOrders() {
-        return orderRepository.findAllByOrderByCreateDateDesc()
-                .stream()
-                .map(OrderResponse::from)
-                .toList();
-    }
+//    @Transactional(readOnly = true)
+//    public List<OrderResponse> getAdminOrders() {
+//        return orderRepository.findAllByOrderByCreateDateDesc()
+//                .stream()
+//                .map(OrderResponse::from)
+//                .toList();
+//    }
 
     @Transactional
     public Order save(Order order) {
@@ -105,5 +109,18 @@ public class OrderService {
         order.changeStatus(status);
 
         return OrderResponse.from(order);
+    }
+
+    @Transactional(readOnly = true)
+    public OrderPageDto getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size) {
+        Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size));
+
+        List<OrderResponse> list = idPage.isEmpty() ? List.of()
+                : orderRepository.findWithItemsByIdIn(idPage.getContent())
+                    .stream()
+                    .map(OrderResponse::from)
+                    .toList();
+
+        return OrderPageDto.from(new PageImpl<>(list, idPage.getPageable(), idPage.getTotalElements()));
     }
 }
