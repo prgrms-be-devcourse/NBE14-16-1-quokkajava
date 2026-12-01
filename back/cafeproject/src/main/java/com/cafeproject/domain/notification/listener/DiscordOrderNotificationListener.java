@@ -2,6 +2,8 @@ package com.cafeproject.domain.notification.listener;
 
 import com.cafeproject.domain.order.event.OrderCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
@@ -24,9 +26,17 @@ public class DiscordOrderNotificationListener {
     private final RestClient restClient;
     private final String webhookUrl;
 
+    // 스프링이 만드는 생성자: RestClient.Builder 빈이 있으면 쓰고, 없으면 기본 builder를 만든다
+    // (이 프로젝트의 Spring Boot 4 설정에는 RestClient.Builder 빈이 없다)
+    @Autowired
     public DiscordOrderNotificationListener(
-            RestClient.Builder restClientBuilder,
+            ObjectProvider<RestClient.Builder> restClientBuilder,
             @Value("${app.discord.webhook-url:}") String webhookUrl) {
+        this(restClientBuilder.getIfAvailable(RestClient::builder), webhookUrl);
+    }
+
+    // 테스트용: 가짜 Discord 서버에 묶인 builder를 직접 넣는다
+    DiscordOrderNotificationListener(RestClient.Builder restClientBuilder, String webhookUrl) {
         this.restClient = restClientBuilder.build();
         this.webhookUrl = webhookUrl;
     }
