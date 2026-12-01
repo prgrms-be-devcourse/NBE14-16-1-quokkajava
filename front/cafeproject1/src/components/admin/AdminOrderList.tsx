@@ -38,18 +38,19 @@ export default function AdminOrderList({ orders }: { orders: Order[] }) {
 
   return (
     <>
+      {/* 좁은 화면(lg 미만)에서는 표를 풀어 주문마다 카드로 보여 준다. 칸 배치는 OrderRow에 있다 */}
       <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full min-w-[960px] text-left text-sm">
-          <thead className="whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
+        <table className="block w-full text-left text-sm lg:table">
+          <thead className="hidden whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 lg:table-header-group dark:bg-zinc-900">
             <tr>
               {COLUMNS.map((c) => (
-                <th key={c.label} className={`px-4 py-3 font-medium ${c.className ?? ""}`}>
+                <th key={c.label} className={`px-3 py-3 font-medium ${c.className ?? ""}`}>
                   {c.label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <tbody className="block divide-y divide-zinc-200 border-zinc-200 lg:table-row-group lg:border-t dark:divide-zinc-800 dark:border-zinc-800">
             {orders.map((order) => (
               <OrderRow key={order.orderId} order={order} onOpen={openDetail} onStatusChanged={notifyStatusChanged} />
             ))}
