@@ -11,6 +11,8 @@ import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.exception.ProductError;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
+import com.cafeproject.domain.order.event.OrderCreatedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +86,12 @@ public class OrderService {
         // ⑥ 저장: 합치기 때 새로 담긴 주문 상품의 id·수정 시각을 응답에 채우려고 바로 DB에 반영
         orderRepository.saveAndFlush(order);
 
-        // ⑦ 응답: merged로 컨트롤러가 201(새 주문) / 200(합치기)을 고른다
+        // ⑦ 이벤트 발행: 누가 듣는지는 모른다 (알림은 커밋 후 리스너가 처리, 실패한 주문은 여기까지 오지 않음)
+        eventPublisher.publishEvent(new OrderCreatedEvent(
+                order.getId(), order.getEmail(), order.getAddress(),
+                order.getTotalPrice(), order.getDeliveryDate(), merged));
+
+        // ⑧ 응답: merged로 컨트롤러가 201(새 주문) / 200(합치기)을 고른다
         return OrderResponse.of(order, merged);
     }
 
@@ -106,4 +113,6 @@ public class OrderService {
 
         return OrderResponse.from(order);
     }
+
+    private final ApplicationEventPublisher eventPublisher;
 }
