@@ -7,12 +7,14 @@ import com.cafeproject.domain.order.service.OrderService;
 import com.cafeproject.global.rsData.RsData;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.time.LocalDate;
 
 @RestController
 @RequestMapping("/api/admin/orders")
@@ -34,7 +36,12 @@ public class ApiAdminOrderController {
     //관리자 주문 목록 조회(페이징)
     @GetMapping
     @Operation(summary = "다건 조회 페이징")
-    public RsData<OrderPageDto> getItems(){
+    public RsData<OrderPageDto> getItems(
+            @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) LocalDate deliveryDate,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
+    ){
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 목록 조회 성공",
