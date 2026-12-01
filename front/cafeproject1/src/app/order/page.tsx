@@ -58,7 +58,7 @@ export default function OrderPage() {
       });
       setDone(true);
       clearCart();
-      router.push(`/order/complete?orderId=${order.orderId}&merged=${order.merged ?? false}`);
+      router.push(`/orders/${order.orderId}/complete?merged=${order.merged ?? false}`);
     } catch (err) {
       if (err instanceof ApiError) {
         // 입력값 오류(code 3)는 칸 아래에, 나머지(판매 중지 103, 없는 상품 201 등)는 위에 표시
