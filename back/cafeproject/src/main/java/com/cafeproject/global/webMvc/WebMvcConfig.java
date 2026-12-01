@@ -14,6 +14,9 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class WebMvcConfig implements WebMvcConfigurer {
 
+    // 기본 상품 이미지 경로 (ImageUrlValidator 가 허용하는 /images/... 와 같은 경로)
+    public static final String DEFAULT_IMAGE_URL_PREFIX = "/images/";
+
     private final ProductImageStorage productImageStorage;
 
     @Override
@@ -36,5 +39,13 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .addResourceHandler(ProductImageStorage.URL_PREFIX + "**")
                 .addResourceLocations(productImageStorage.uploadDir().toUri().toString())
                 .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
+
+        // 기본 상품 이미지 내려주기: GET /images/<경로> → 서버 안(src/main/resources/images/)의 파일
+        // 기본 상품(BaseInitData)이 /images/products/1~4.png 를 쓴다. 예전에는 프론트 public 폴더에 있었다
+        // 같은 이름으로 파일을 바꿀 수 있으므로 업로드 이미지처럼 1년·immutable로 두지 않는다
+        registry
+                .addResourceHandler(DEFAULT_IMAGE_URL_PREFIX + "**")
+                .addResourceLocations("classpath:/images/")
+                .setCacheControl(CacheControl.maxAge(1, TimeUnit.DAYS).cachePublic());
     }
 }

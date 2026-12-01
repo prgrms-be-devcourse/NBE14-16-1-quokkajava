@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 /**
  * 상품 imageUrl 규칙 (이미지 주소의 유일한 기준. 프론트는 이 결과를 믿고 그대로 그린다)
  *
- * 1. 우리 경로: /images/... (프론트 public 폴더), /uploads/products/... (관리자 업로드)
+ * 1. 우리 경로: /images/... (백엔드 기본 이미지, src/main/resources/images), /uploads/products/... (관리자 업로드)
  *    경로 조각은 영문·숫자·_·-로 시작해야 한다 → ., .., 숨김 파일, 빈 조각(//)을 막는다
  * 2. 외부 주소: application.yaml 의 app.image.allowed-url-prefixes 에 있는 접두어로 시작하는 https 주소
  *    - 지금 목록은 비어 있다 = 외부 주소는 모두 거절
