@@ -3,6 +3,7 @@
 import { useState, type SyntheticEvent } from "react";
 import { ApiError } from "@/lib/api/client";
 import { getMyOrders } from "@/lib/api/order";
+import { formatDeliveryDate } from "@/lib/format";
 import type { Order } from "@/types/order";
 import OrderCard from "./OrderCard";
 
@@ -86,10 +87,4 @@ function groupByDeliveryDate(orders: Order[]): [string, Order[]][] {
     groups.set(order.deliveryDate, list);
   }
   return [...groups.entries()];
-}
-
-// "2026-12-01" → "12월 1일 배송 시작"
-function formatDeliveryDate(date: string): string {
-  const [, month, day] = date.split("-");
-  return `${Number(month)}월 ${Number(day)}일 배송 시작`;
 }
