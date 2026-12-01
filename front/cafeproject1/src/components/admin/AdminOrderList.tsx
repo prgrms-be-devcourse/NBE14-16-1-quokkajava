@@ -7,7 +7,15 @@ import type { Order } from "@/types/order";
 import OrderDetailDialog, { type OrderDetailDialogHandle } from "./OrderDetailDialog";
 import OrderRow from "./OrderRow";
 
-const COLUMNS = ["주문번호", "이메일", "주소", "우편번호", "상태", "상품", "총액", "주문시각"];
+const COLUMNS = [
+  { label: "주문번호" },
+  { label: "이메일" },
+  { label: "배송지" },
+  { label: "상태" },
+  { label: "상품" },
+  { label: "총액", className: "text-right" },
+  { label: "주문시각" },
+];
 
 type DeliveryGroup = { deliveryDate: string; orders: Order[] };
 
@@ -41,34 +49,44 @@ export default function AdminOrderList({ orders }: { orders: Order[] }) {
 
   return (
     <>
-      <table>
-        <thead>
-          <tr>
-            {COLUMNS.map((c) => (
-              <th key={c}>{c}</th>
-            ))}
-          </tr>
-        </thead>
-        {groupByDeliveryDate(orders).map((group) => (
-          // 배송일 그룹마다 tbody를 하나씩 둔다 (표 하나에 tbody 여러 개는 유효한 HTML)
-          <tbody key={`${group.deliveryDate}-${group.orders[0].orderId}`}>
+      <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
+        <table className="w-full min-w-[860px] text-left text-sm">
+          <thead className="whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
             <tr>
-              <th colSpan={COLUMNS.length} scope="rowgroup">
-                {group.deliveryDate} 배송 · 이 페이지 {group.orders.length}건
-                {filteredDate !== group.deliveryDate && (
-                  <>
-                    {" "}
-                    <Link href={dateHref(group.deliveryDate)}>이 날짜만 보기</Link>
-                  </>
-                )}
-              </th>
+              {COLUMNS.map((c) => (
+                <th key={c.label} className={`px-4 py-3 font-medium ${c.className ?? ""}`}>
+                  {c.label}
+                </th>
+              ))}
             </tr>
-            {group.orders.map((order) => (
-              <OrderRow key={order.orderId} order={order} onOpen={openDetail} />
-            ))}
-          </tbody>
-        ))}
-      </table>
+          </thead>
+          {groupByDeliveryDate(orders).map((group) => (
+            // 배송일 그룹마다 tbody를 하나씩 둔다 (표 하나에 tbody 여러 개는 유효한 HTML)
+            <tbody
+              key={`${group.deliveryDate}-${group.orders[0].orderId}`}
+              className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800"
+            >
+              <tr className="bg-zinc-50/60 dark:bg-zinc-900/60">
+                <th colSpan={COLUMNS.length} scope="rowgroup" className="px-4 py-2 font-medium">
+                  <span className="tabular-nums">{group.deliveryDate}</span> 배송
+                  <span className="ml-2 text-xs font-normal text-zinc-500">이 페이지 {group.orders.length}건</span>
+                  {filteredDate !== group.deliveryDate && (
+                    <Link
+                      href={dateHref(group.deliveryDate)}
+                      className="ml-3 text-xs font-normal text-zinc-500 underline hover:text-foreground"
+                    >
+                      이 날짜만 보기
+                    </Link>
+                  )}
+                </th>
+              </tr>
+              {group.orders.map((order) => (
+                <OrderRow key={order.orderId} order={order} onOpen={openDetail} />
+              ))}
+            </tbody>
+          ))}
+        </table>
+      </div>
       <OrderDetailDialog ref={dialogRef} />
     </>
   );

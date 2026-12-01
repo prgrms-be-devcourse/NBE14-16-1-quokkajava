@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import { ApiError } from "@/lib/api/client";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, getAdminOrders, type AdminOrderFilter } from "@/lib/api/adminOrder";
@@ -60,27 +61,47 @@ export default async function AdminOrderTable({ searchParams }: Props) {
   }
 
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-4">
       <AdminOrderFilterBar status={filter.status} deliveryDate={filter.deliveryDate} />
       {error || !result ? (
-        <p role="alert">{error}</p>
+        <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {error}
+        </p>
       ) : (
         <>
-          <p>
-            총 {result.totalElements}건 <PageSizeSelect size={size} />
-          </p>
-          {result.content.length === 0 ? (
-            <p>{filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm text-zinc-500">
+              총 <span className="tabular-nums">{result.totalElements}</span>건
+            </p>
+            <PageSizeSelect size={size} />
+          </div>
+          {result.content.length === 0 && result.totalElements > 0 ? (
+            // 마지막 페이지를 넘는 주소로 들어온 경우
+            <p className="py-16 text-center text-zinc-500">
+              해당 페이지에 주문이 없습니다.{" "}
+              <Link href={pageHref(filter, size, 1)} className="underline">
+                첫 페이지로
+              </Link>
+            </p>
+          ) : result.content.length === 0 ? (
+            <p className="py-16 text-center text-zinc-500">
+              {filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}
+            </p>
           ) : (
             <AdminOrderList orders={result.content} />
           )}
           <Pagination page={page} totalPages={result.totalPages} hrefFor={(n) => pageHref(filter, size, n)} />
         </>
       )}
-    </>
+    </div>
   );
 }
 
 export function AdminOrderTableSkeleton() {
-  return <p>불러오는 중...</p>;
+  return (
+    <div aria-busy="true" aria-label="주문 불러오는 중" className="flex flex-col gap-4">
+      <div className="h-9 w-80 max-w-full animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
+      <div className="h-64 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+    </div>
+  );
 }
