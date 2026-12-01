@@ -20,42 +20,55 @@ const ALLOWED_NEXT: Record<OrderStatus, OrderStatus[]> = {
   CANCELED: [],
 };
 
+// 변경 요청의 결과. 성공이면 바뀐 상태, 실패면 보여 줄 오류 문구
+export type StatusChangeResult = { changed: OrderStatus } | { error: string };
+
 type Props = {
   orderId: number;
   status: OrderStatus;
+  // 변경 요청이 끝나면 부른다. 결과 문구는 select 아래에 두면 행이 늘어나므로, 부르는 쪽이 알림으로 보여 준다
+  onSettled: (result: StatusChangeResult) => void;
 };
 
 // 현재 상태와 바꿀 수 있는 상태만 옵션으로 보여준다. 취소는 되돌릴 수 없어서 한 번 더 확인받는다
-export default function OrderStatusSelect({ orderId, status }: Props) {
+export default function OrderStatusSelect({ orderId, status, onSettled }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [selected, setSelected] = useState<OrderStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // 고른 상태. from은 고를 때의 현재 상태이고, 목록이 새 상태로 다시 그려져 status가 바뀌면 이 선택은 저절로 무시된다
+  // (변경에 성공한 뒤 선택을 바로 지우면, 새 상태가 도착하기 전까지 select가 잠깐 이전 상태로 돌아가 깜빡인다)
+  const [choice, setChoice] = useState<{ from: OrderStatus; to: OrderStatus; submitted: boolean } | null>(null);
 
   const options = ALLOWED_NEXT[status];
   if (options.length === 0) return <OrderStatusBadge status={status} />;
 
+  const active = choice && choice.from === status ? choice : null;
+  const shown = active ? active.to : status;
+
   function submit(target: OrderStatus) {
-    setError(null);
+    setChoice({ from: status, to: target, submitted: true });
     startTransition(async () => {
+      let result: StatusChangeResult;
       try {
         await changeOrderStatus(orderId, target);
+        result = { changed: target };
       } catch (e) {
-        setError(e instanceof ApiError ? e.message : "주문 상태를 바꾸지 못했습니다.");
+        result = { error: e instanceof ApiError ? e.message : "주문 상태를 바꾸지 못했습니다." };
+        // 실패하면 고르기 전 상태로 되돌린다
+        setChoice(null);
       }
       // 성공이든 409(다른 곳에서 이미 바뀜)든 현재 상태로 다시 그린다
-      setSelected(null);
       router.refresh();
+      onSettled(result);
     });
   }
 
   function handleChange(target: OrderStatus) {
     if (target === status) return;
-    setSelected(target);
-    if (target !== "CANCELED") submit(target);
+    if (target === "CANCELED") setChoice({ from: status, to: target, submitted: false });
+    else submit(target);
   }
 
-  const confirmingCancel = selected === "CANCELED" && !pending;
+  const confirmingCancel = active?.to === "CANCELED" && !active.submitted;
 
   return (
     <div className="flex flex-col items-start gap-1">
@@ -65,18 +78,18 @@ export default function OrderStatusSelect({ orderId, status }: Props) {
           <button type="button" onClick={() => submit("CANCELED")} className={DANGER}>
             취소 확인
           </button>
-          <button type="button" onClick={() => setSelected(null)} className={NEUTRAL}>
+          <button type="button" onClick={() => setChoice(null)} className={NEUTRAL}>
             돌아가기
           </button>
         </span>
       ) : (
         <select
           aria-label={`${orderId}번 주문 상태`}
-          value={selected ?? status}
+          value={shown}
           onChange={(e) => handleChange(e.target.value as OrderStatus)}
           disabled={pending}
           aria-busy={pending}
-          className={`h-7 cursor-pointer rounded-full pl-2 pr-1 text-xs outline-none focus:ring-2 focus:ring-zinc-300 disabled:animate-pulse disabled:cursor-default dark:[color-scheme:dark] dark:focus:ring-zinc-700 ${ORDER_STATUS_TONE[selected ?? status]}`}
+          className={`h-7 cursor-pointer rounded-full pl-2 pr-1 text-xs outline-none focus:ring-2 focus:ring-zinc-300 disabled:cursor-wait disabled:opacity-100 dark:[color-scheme:dark] dark:focus:ring-zinc-700 ${ORDER_STATUS_TONE[shown]}`}
         >
           {[status, ...options].map((s) => (
             <option key={s} value={s}>
@@ -86,11 +99,6 @@ export default function OrderStatusSelect({ orderId, status }: Props) {
         </select>
       )}
       {pending && <span className="sr-only">처리 중…</span>}
-      {error && (
-        <span role="alert" className="text-xs text-red-600 dark:text-red-400">
-          {error}
-        </span>
-      )}
     </div>
   );
 }
