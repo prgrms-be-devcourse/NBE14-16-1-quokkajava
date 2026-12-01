@@ -20,16 +20,16 @@ import java.util.List;
 public class ApiAdminOrderController {
     private final OrderService orderService;
 
-    //관리자 주문 목록 조회 old
-    @GetMapping
-    @Operation(summary = "다건 조회")
-    public RsData<List<OrderResponse>> getItemsOld(){
-        return new RsData<>(
-                HttpStatus.OK,
-                "주문 목록 조회 성공",
-                orderService.getAdminOrders()
-        );
-    }
+//    //관리자 주문 목록 조회
+//    @GetMapping
+//    @Operation(summary = "다건 조회")
+//    public RsData<List<OrderResponse>> getItems(){
+//        return new RsData<>(
+//                HttpStatus.OK,
+//                "주문 목록 조회 성공",
+//                orderService.getAdminOrders()
+//        );
+//    }
 
     //관리자 주문 목록 조회(페이징)
     @GetMapping
@@ -38,7 +38,7 @@ public class ApiAdminOrderController {
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 목록 조회 성공",
-                orderService.getAdminOrdersPage()
+                orderService.getAdminOrders()
         );
     }
 

@@ -44,13 +44,13 @@ public class OrderService {
         return OrderResponse.from(order);
     }
 
-    @Transactional(readOnly = true)
-    public List<OrderResponse> getAdminOrders() {
-        return orderRepository.findAllByOrderByCreateDateDesc()
-                .stream()
-                .map(OrderResponse::from)
-                .toList();
-    }
+//    @Transactional(readOnly = true)
+//    public List<OrderResponse> getAdminOrders() {
+//        return orderRepository.findAllByOrderByCreateDateDesc()
+//                .stream()
+//                .map(OrderResponse::from)
+//                .toList();
+//    }
 
     @Transactional
     public Order save(Order order) {
@@ -110,7 +110,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public OrderPageDto getAdminOrdersPage() {
+    public OrderPageDto getAdminOrders() {
         List<OrderResponse> list = orderRepository.findAllByOrderByCreateDateDesc()
                 .stream()
                 .map(OrderResponse::from)
