@@ -2,8 +2,8 @@
 
 import type { KeyboardEvent, MouseEvent } from "react";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import type { Order, OrderItem, OrderStatus } from "@/types/order";
-import OrderStatusSelect from "./OrderStatusSelect";
+import type { Order, OrderItem } from "@/types/order";
+import OrderStatusSelect, { type StatusChangeResult } from "./OrderStatusSelect";
 
 // 예: "에티오피아 예가체프 ×2 외 1건"
 function summarizeItems(items: OrderItem[]): string {
@@ -24,11 +24,11 @@ const CELL = "block lg:table-cell lg:px-3 lg:py-3";
 type Props = {
   order: Order;
   onOpen: (orderId: number) => void;
-  onStatusChanged: (orderId: number, status: OrderStatus) => void;
+  onStatusSettled: (orderId: number, result: StatusChangeResult) => void;
 };
 
 // 행 어디를 눌러도(또는 포커스 후 Enter) 상세 모달이 열린다
-export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
+export default function OrderRow({ order, onOpen, onStatusSettled }: Props) {
   function handleClick(e: MouseEvent) {
     if (isInsideControl(e.target)) return;
     onOpen(order.orderId);
@@ -49,7 +49,7 @@ export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
       onKeyDown={handleKeyDown}
       tabIndex={0}
       aria-label={`${order.orderId}번 주문 상세 보기`}
-      className={`grid cursor-pointer grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 p-4 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 lg:table-row lg:p-0 dark:hover:bg-zinc-900/60 dark:focus-visible:outline-zinc-100 ${
+      className={`grid cursor-pointer grid-cols-[1fr_auto] content-start items-center gap-x-3 gap-y-1.5 border-zinc-200 p-4 hover:bg-zinc-50 max-lg:rounded-lg max-lg:border dark:border-zinc-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-900 lg:table-row lg:p-0 dark:hover:bg-zinc-900/60 dark:focus-visible:outline-zinc-100 ${
         order.status === "CANCELED" ? "text-zinc-500 dark:text-zinc-400" : ""
       }`}
     >
@@ -57,8 +57,11 @@ export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
         {order.orderId}
         <span className="lg:hidden">번 주문</span>
       </td>
-      <td className={`${CELL} order-3 col-span-2 break-all lg:whitespace-nowrap`}>{order.email}</td>
-      <td className={`${CELL} order-4 col-span-2 lg:min-w-40`}>
+      <td className={`${CELL} order-3 col-span-2`}>
+        {/* 표에서는 칸 폭을 고정해 긴 이메일만 줄을 바꾼다. 고정하지 않으면 표가 넘치거나 다른 행의 이메일까지 접힌다 */}
+        <div className="break-all lg:w-40">{order.email}</div>
+      </td>
+      <td className={`${CELL} order-4 col-span-2 lg:min-w-32`}>
         {order.address}
         <p className="text-xs tabular-nums text-zinc-500">우편번호 {order.zipcode}</p>
       </td>
@@ -70,10 +73,10 @@ export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
         <OrderStatusSelect
           orderId={order.orderId}
           status={order.status}
-          onSettled={(changed) => changed && onStatusChanged(order.orderId, changed)}
+          onSettled={(result) => onStatusSettled(order.orderId, result)}
         />
       </td>
-      <td className={`${CELL} order-5 lg:min-w-40`}>{summarizeItems(order.items)}</td>
+      <td className={`${CELL} order-5 lg:min-w-32`}>{summarizeItems(order.items)}</td>
       <td className={`${CELL} order-6 whitespace-nowrap text-right font-medium tabular-nums lg:font-normal`}>
         {formatPrice(order.totalPrice)}
       </td>
