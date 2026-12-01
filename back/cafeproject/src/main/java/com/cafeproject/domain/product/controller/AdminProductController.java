@@ -1,10 +1,12 @@
 package com.cafeproject.domain.product.controller;
 
 import com.cafeproject.domain.product.dto.AdminProductResponse;
+import com.cafeproject.domain.product.dto.ProductImageUploadResponse;
 import com.cafeproject.domain.product.dto.ProductModifyRequestDTO;
 import com.cafeproject.domain.product.dto.ProductOnSaleRequestDTO;
 import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
+import com.cafeproject.domain.product.service.ProductImageStorage;
 import com.cafeproject.domain.product.service.ProductService;
 import com.cafeproject.global.rsData.RsData;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,7 +14,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 @RequestMapping("/api/admin/products")
@@ -21,6 +25,7 @@ import java.util.List;
 @Tag(name = "AdminProductController", description = "Admin - Products")
 public class AdminProductController {
     private final ProductService productService;
+    private final ProductImageStorage productImageStorage;
 
     @GetMapping
     @Operation(summary = "다건 조회")
@@ -57,6 +62,35 @@ public class AdminProductController {
         );
     }
 
+
+    // 상품 이미지 업로드 (#188): multipart/form-data, 항목 이름 "file"
+    // 응답의 url을 상품 등록·수정의 imageUrl로 보낸다 (이미지 서버가 생기기 전까지 백엔드가 직접 저장)
+    @PostMapping(value = "/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "이미지 업로드")
+    public RsData<ProductImageUploadResponse> uploadImage(
+            @RequestParam("file") MultipartFile file
+    ) {
+        String url = productImageStorage.store(file);
+        return new RsData<>(
+                HttpStatus.CREATED,
+                "이미지가 업로드되었습니다.",
+                new ProductImageUploadResponse(url)
+        );
+    }
+
+    // 업로드한 이미지 삭제 (#188): 업로드 후 상품 저장이 실패했을 때 정리용. 상품이 쓰는 이미지는 409
+    @DeleteMapping("/images/{name}")
+    @Operation(summary = "업로드 이미지 삭제")
+    public RsData<Void> deleteImage(
+            @PathVariable String name
+    ) {
+        productImageStorage.delete(name);
+        return new RsData<>(
+                HttpStatus.OK,
+                "이미지를 삭제했습니다.",
+                null
+        );
+    }
 
     @PutMapping("/{id}")
     @Operation(summary = "수정")

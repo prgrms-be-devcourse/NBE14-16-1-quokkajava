@@ -6,6 +6,11 @@ spring:
   output:
     ansi:
       enabled: always
+  servlet:
+    multipart:
+      # 상품 이미지는 서비스에서 5MB로 검사한다. 이 값은 그보다 조금 넉넉한 서버 차원의 상한 (넘으면 413)
+      max-file-size: 10MB
+      max-request-size: 10MB
   datasource:
     hikari:
       auto-commit: false
@@ -20,3 +25,16 @@ spring:
         use_sql_comments: true
 # 쿼리 값까지 찍는 TRACE 로그는 개발(dev) 프로필에만 둔다 (application-dev.yaml)
 # 기본 설정에 두면 주문 이메일·주소 같은 개인정보가 모든 환경의 로그에 남는다
+
+app:
+  image:
+    # 외부 이미지 주소 허용 목록(화이트리스트). 상품 이미지 주소를 받을지 정하는 유일한 기준이다.
+    # - 비어 있음 = 외부 주소는 모두 거절, /images/... 와 /uploads/products/... 경로만 허용
+    # - 프론트는 목록을 따로 갖지 않고, 백엔드가 저장한 주소를 그대로 그린다 (외부 주소는 최적화 없이 표시)
+    # - 항목은 https:// 로 시작해 / 로 끝나게, 도메인 전체가 아니라 우리 계정·버킷 경로까지 적는다
+    #   예) - https://res.cloudinary.com/<계정>/
+    # - 환경마다 다르게 두려면 환경변수로 덮어쓴다: APP_IMAGE_ALLOWED_URL_PREFIXES=https://a/,https://b/
+    allowed-url-prefixes: []
+    # 업로드한 상품 이미지를 저장하는 폴더 (이미지 서버가 생기기 전까지 백엔드가 직접 저장, git 제외)
+    # 상대 경로면 서버를 실행한 폴더 기준 (bootRun 이면 back/cafeproject/uploads/products)
+    upload-dir: uploads/products

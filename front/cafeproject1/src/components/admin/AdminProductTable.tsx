@@ -111,8 +111,8 @@ export default async function AdminProductTable({ searchParams }: Props) {
                   <td className="px-4 py-3 tabular-nums">{p.id}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-zinc-100 dark:bg-zinc-900">
-                        <ProductImage src={p.imageUrl} alt="" fallbackText="없음" fallbackClassName="text-[10px]" />
+                      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-zinc-100 dark:bg-zinc-900">
+                        <ProductImage src={p.imageUrl} alt="" sizes="40px" fallbackText="없음" fallbackClassName="text-[10px]" />
                       </div>
                       <div>
                         <Link href={`/admin/products/${p.id}/edit`} className="font-medium hover:underline">

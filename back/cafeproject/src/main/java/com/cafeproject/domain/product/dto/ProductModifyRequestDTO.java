@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
+import com.cafeproject.domain.product.validation.ImageUrl;
+
 import static com.cafeproject.domain.product.dto.ProductValidationMessage.*;
 
 // 관리자 상품 수정(PUT) 요청: null(안 보낸 필드)이면 기존 값 유지
@@ -23,7 +25,7 @@ public record ProductModifyRequestDTO(
         String description,
 
         @Nullable
-        @Pattern(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
+        @ImageUrl
         @Size(max = IMAGE_URL_MAX_LENGTH, message = IMAGE_URL_SIZE)
         String imageUrl,
 

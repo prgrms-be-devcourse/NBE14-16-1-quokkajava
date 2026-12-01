@@ -13,4 +13,7 @@ public interface ProductRepository extends JpaRepository<Product, Long>  {
 
     Optional<Product> findFirstByOrderByIdDesc();
     Optional<Product> findByIdAndOnSaleTrue(Long id);
+
+    // 업로드 이미지를 상품이 쓰고 있는지 (#188 업로드 이미지 삭제 전 확인)
+    boolean existsByImageUrl(String imageUrl);
 }

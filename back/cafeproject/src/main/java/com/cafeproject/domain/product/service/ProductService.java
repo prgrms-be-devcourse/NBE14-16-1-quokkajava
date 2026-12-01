@@ -11,8 +11,11 @@ import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.Objects;
 
 // 기본은 읽기 전용 트랜잭션, 데이터를 바꾸는 메서드에만 @Transactional을 따로 건다
 @Service
@@ -20,6 +23,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class ProductService {
     private final ProductRepository productRepository;
+    private final ProductImageStorage productImageStorage;
 
     // ===== 관리자 API용: 엔티티 대신 AdminProductResponse 반환 =====
 
@@ -112,6 +116,7 @@ public class ProductService {
     @Transactional
     public AdminProductResponse modify(Long id, ProductModifyRequestDTO reqBody) {
         Product product = findById(id);
+        String oldImageUrl = product.getImageUrl();
         product.update(
                 reqBody.name(),
                 reqBody.origin(),
@@ -120,6 +125,17 @@ public class ProductService {
                 reqBody.price(),
                 reqBody.onSale()
         );
+
+        // 이미지가 바뀌었으면 이전 업로드 파일을 정리한다 (#188)
+        // 저장이 확정(커밋)된 뒤에만 지운다: 수정이 실패해서 되돌려지면 이전 이미지를 계속 써야 하므로
+        if (!Objects.equals(oldImageUrl, product.getImageUrl())) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    productImageStorage.deleteIfUnused(oldImageUrl);
+                }
+            });
+        }
         return AdminProductResponse.from(product);
     }
 

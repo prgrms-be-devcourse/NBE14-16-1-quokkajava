@@ -2,11 +2,17 @@ import { formatPrice } from "@/lib/format";
 import type { CustomerProduct } from "@/types/product";
 import ProductImage from "./ProductImage";
 
-export default function ProductCard({ product }: { product: CustomerProduct }) {
+export default function ProductCard({ product, eager = false }: { product: CustomerProduct; eager?: boolean }) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
-      <div className="flex aspect-square items-center justify-center bg-zinc-100 dark:bg-zinc-900">
-        <ProductImage src={product.imageUrl} alt={product.name} />
+      <div className="relative flex aspect-square items-center justify-center bg-zinc-100 dark:bg-zinc-900">
+        {/* 그리드: 1024px 이상 4열(약 240px), 640px 이상 3열, 그 아래 2열 */}
+        <ProductImage
+          src={product.imageUrl}
+          alt={product.name}
+          sizes="(min-width: 1024px) 240px, (min-width: 640px) 33vw, 50vw"
+          eager={eager}
+        />
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         {product.origin && (

@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+// 외부 이미지 허용 목록이 동작하는지 보려고 이 테스트에서만 한 곳을 허용한다 (t23)
+@TestPropertySource(properties = "app.image.allowed-url-prefixes=https://res.cloudinary.com/demo/")
 class AdminProductControllerTest {
     @Autowired
     private MockMvc mvc;
@@ -65,7 +68,7 @@ class AdminProductControllerTest {
                             "name": "new coffee",
                             "origin": "new origin",
                             "description": "new description",
-                            "imageUrl": "https://placehold.co/600x400/orange/white",
+                            "imageUrl": "/images/products/1.png",
                             "price": 2000000,
                             "onSale": true
                           }
@@ -529,11 +532,13 @@ class AdminProductControllerTest {
     }
 
     @Test
-    @DisplayName("상품 생성, //로 시작하는 주소(다른 사이트를 가리킴)와 공백 포함 경로 - 400 에러")
+    @DisplayName("상품 생성, 허용 목록에 없는 외부 주소·이미지 폴더가 아닌 경로 - 400 에러")
     void t21() throws Exception {
         CommonError error = CommonError.INVALID_INPUT_VALUE;
 
         for (String imageUrl : List.of(
+                // 외부 이미지 주소 (허용 목록이 비어 있으므로 모두 거절)
+                "https://placehold.co/600x400/orange/white", "http://example.com/a.png",
                 "//evil.example.com/a.png", "/images/a b.png", "images/a.png",
                 // 이미지 폴더(/images/, /uploads/products/)가 아닌 경로
                 "/api/admin/products", "/etc/passwd", "/images", "/images/",
@@ -559,7 +564,7 @@ class AdminProductControllerTest {
     void t22() throws Exception {
         Product product = productService.findLatest();
         CommonError error = CommonError.INVALID_INPUT_VALUE;
-        String ok = "https://example.com/" + "a".repeat(255 - "https://example.com/".length());
+        String ok = "/images/" + "a".repeat(255 - "/images/".length());
         String tooLong = ok + "a";
 
         mvc.perform(
@@ -592,5 +597,61 @@ class AdminProductControllerTest {
                 .andExpect(status().is(error.getStatus().value()))
                 .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
                 .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_SIZE));
+    }
+
+    // ===== #188 외부 이미지 허용 목록 (app.image.allowed-url-prefixes, 이 테스트 클래스는 demo 계정만 허용) =====
+
+    @Test
+    @DisplayName("상품 생성/수정, 허용 목록에 있는 외부 주소 - 성공")
+    void t23() throws Exception {
+        Product product = productService.findLatest();
+        String allowed = "https://res.cloudinary.com/demo/image/upload/products/a.png";
+
+        mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "new coffee", "price": 1000, "imageUrl": "%s"}
+                                """.formatted(allowed))
+        ).andDo(print())
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.imageUrl").value(allowed));
+
+        mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"imageUrl": "%s"}
+                                """.formatted(allowed))
+        ).andDo(print())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.imageUrl").value(allowed));
+    }
+
+    @Test
+    @DisplayName("상품 생성, 허용 목록의 다른 계정·http·경로 조작·공백 - 400 에러")
+    void t24() throws Exception {
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+
+        for (String imageUrl : List.of(
+                "https://res.cloudinary.com/other/a.png",          // 같은 도메인의 다른 계정
+                "https://res.cloudinary.com/demox/a.png",          // 접두어만 비슷한 계정
+                "http://res.cloudinary.com/demo/a.png",            // https가 아님
+                "https://res.cloudinary.com/demo/../other/a.png",  // 경로 조작으로 다른 계정
+                "https://res.cloudinary.com/demo/a b.png",         // 공백
+                "https://res.cloudinary.com/demo/")) {             // 접두어만 있고 파일이 없음
+            mvc.perform(
+                    post("/api/admin/products")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"name": "new coffee", "price": 1000, "imageUrl": "%s"}
+                                    """.formatted(imageUrl))
+            ).andDo(print())
+                    .andExpect(status().is(error.getStatus().value()))
+                    .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                    .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_INVALID));
+        }
+
+        assertEquals(4, productService.count());
     }
 }
