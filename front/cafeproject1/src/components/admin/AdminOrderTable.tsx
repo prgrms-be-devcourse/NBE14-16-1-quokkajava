@@ -1,7 +1,15 @@
 import { ApiError } from "@/lib/api/client";
 import { getAdminOrders } from "@/lib/api/adminOrder";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { ORDER_STATUS_LABEL, type Order } from "@/types/order";
+import { ORDER_STATUS_LABEL, type Order, type OrderItem } from "@/types/order";
+
+// 예: "에티오피아 예가체프 ×2 외 1건"
+function summarizeItems(items: OrderItem[]): string {
+  if (items.length === 0) return "-";
+  const [first, ...rest] = items;
+  const head = `${first.productName} ×${first.quantity}`;
+  return rest.length > 0 ? `${head} 외 ${rest.length}건` : head;
+}
 
 export default async function AdminOrderTable() {
   let orders: Order[] | null = null;
@@ -25,6 +33,7 @@ export default async function AdminOrderTable() {
           <th>우편번호</th>
           <th>배송일</th>
           <th>상태</th>
+          <th>상품</th>
           <th>총액</th>
           <th>주문시각</th>
         </tr>
@@ -38,6 +47,7 @@ export default async function AdminOrderTable() {
             <td>{order.zipcode}</td>
             <td>{order.deliveryDate}</td>
             <td>{ORDER_STATUS_LABEL[order.status]}</td>
+            <td>{summarizeItems(order.items)}</td>
             <td>{formatPrice(order.totalPrice)}</td>
             <td>{formatDateTime(order.createdAt)}</td>
           </tr>
