@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // 관리 메뉴. 주문 관리 등 다른 관리자 화면이 생기면 여기에 추가한다
-const MENUS = [{ href: "/admin/products", label: "상품 관리" }];
+const MENUS = [
+  { href: "/admin/products", label: "상품 관리" },
+  { href: "/admin/orders", label: "주문 관리" },
+];
 
 export default function AdminNav() {
   return <AdminNavView pathname={usePathname()} />;
