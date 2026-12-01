@@ -1,7 +1,6 @@
 package com.cafeproject.domain.product.dto;
 
 import jakarta.validation.constraints.*;
-import org.hibernate.validator.constraints.URL;
 
 import static com.cafeproject.domain.product.dto.ProductValidationMessage.*;
 
@@ -15,7 +14,7 @@ public record ProductRequestDTO(
         @Size(max = 255, message = DESCRIPTION_SIZE)
         String description,
 
-        @URL(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
+        @Pattern(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
         String imageUrl,
 
         @NotNull(message = PRICE_REQUIRED)

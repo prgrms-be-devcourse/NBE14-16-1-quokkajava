@@ -4,7 +4,6 @@ import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
-import org.hibernate.validator.constraints.URL;
 
 import static com.cafeproject.domain.product.dto.ProductValidationMessage.*;
 
@@ -24,7 +23,7 @@ public record ProductModifyRequestDTO(
         String description,
 
         @Nullable
-        @URL(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
+        @Pattern(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
         String imageUrl,
 
         @Nullable
