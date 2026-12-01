@@ -1,21 +1,84 @@
+import Pagination from "@/components/Pagination";
 import { ApiError } from "@/lib/api/client";
-import { getAdminOrders } from "@/lib/api/adminOrder";
-import type { Order } from "@/types/order";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, getAdminOrders, type AdminOrderFilter } from "@/lib/api/adminOrder";
+import { parsePage } from "@/lib/pagination";
+import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/types/order";
+import type { PageDto } from "@/types/page";
+import AdminOrderFilterBar from "./AdminOrderFilterBar";
 import AdminOrderList from "./AdminOrderList";
+import PageSizeSelect from "./PageSizeSelect";
 
-export default async function AdminOrderTable() {
-  let orders: Order[] | null = null;
+type SearchParam = string | string[] | undefined;
+type SearchParams = Record<string, SearchParam>;
+
+// 고를 수 있는 크기가 아니면 기본값
+function parseSize(value: SearchParam): number {
+  const n = typeof value === "string" ? Number(value) : NaN;
+  return (PAGE_SIZES as readonly number[]).includes(n) ? n : DEFAULT_PAGE_SIZE;
+}
+
+// 모르는 상태 값은 필터 없음으로 본다 (그대로 보내면 백엔드가 400)
+function parseStatus(value: SearchParam): OrderStatus | undefined {
+  return typeof value === "string" && value in ORDER_STATUS_LABEL ? (value as OrderStatus) : undefined;
+}
+
+// 실제로 있는 날짜(YYYY-MM-DD)만 받는다. 2026-13-01 같은 값은 필터 없음
+function parseDate(value: SearchParam): string | undefined {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : undefined;
+}
+
+// 필터·크기를 유지한 페이지 주소. 정리된 값만 넣어 URL의 잘못된 값이 링크로 퍼지지 않게 한다
+function pageHref(filter: AdminOrderFilter, size: number, page: number): string {
+  const query = new URLSearchParams();
+  if (filter.status) query.set("status", filter.status);
+  if (filter.deliveryDate) query.set("deliveryDate", filter.deliveryDate);
+  if (size !== DEFAULT_PAGE_SIZE) query.set("size", String(size));
+  if (page > 1) query.set("page", String(page));
+  const qs = query.toString();
+  return qs ? `/admin/orders?${qs}` : "/admin/orders";
+}
+
+type Props = {
+  searchParams: Promise<SearchParams>;
+};
+
+export default async function AdminOrderTable({ searchParams }: Props) {
+  const params = await searchParams;
+  const page = parsePage(params.page);
+  const size = parseSize(params.size);
+  const filter: AdminOrderFilter = { status: parseStatus(params.status), deliveryDate: parseDate(params.deliveryDate) };
+  const filtered = Boolean(filter.status || filter.deliveryDate);
+
+  let result: PageDto<Order> | null = null;
   let error: string | null = null;
   try {
-    orders = await getAdminOrders();
+    result = await getAdminOrders(filter, page - 1, size);
   } catch (e) {
     error = e instanceof ApiError ? e.message : "주문 목록을 불러오지 못했습니다.";
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!orders || orders.length === 0) return <p>주문이 없습니다.</p>;
-
-  return <AdminOrderList orders={orders} />;
+  return (
+    <>
+      <AdminOrderFilterBar status={filter.status} deliveryDate={filter.deliveryDate} />
+      {error || !result ? (
+        <p role="alert">{error}</p>
+      ) : (
+        <>
+          <p>
+            총 {result.totalElements}건 <PageSizeSelect size={size} />
+          </p>
+          {result.content.length === 0 ? (
+            <p>{filtered ? "조건에 맞는 주문이 없습니다." : "주문이 없습니다."}</p>
+          ) : (
+            <AdminOrderList orders={result.content} />
+          )}
+          <Pagination page={page} totalPages={result.totalPages} hrefFor={(n) => pageHref(filter, size, n)} />
+        </>
+      )}
+    </>
+  );
 }
 
 export function AdminOrderTableSkeleton() {
