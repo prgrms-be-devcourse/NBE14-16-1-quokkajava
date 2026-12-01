@@ -47,7 +47,6 @@ export default function OrderRow({ order, onOpen }: Props) {
       <td>{order.email}</td>
       <td>{order.address}</td>
       <td>{order.zipcode}</td>
-      <td>{order.deliveryDate}</td>
       <td>
         <OrderStatusSelect orderId={order.orderId} status={order.status} />
       </td>
