@@ -34,8 +34,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"items", "items.product"})
     Optional<Order> findWithItemsById(Long id);
 
-    @EntityGraph(attributePaths = {"items", "items.product"})
-    List<Order> findAllByOrderByCreateDateDesc();
+//    @EntityGraph(attributePaths = {"items", "items.product"})
+//    List<Order> findAllByOrderByCreateDateDesc();
 
     // 관리자 주문 페이징(#106)
     @Query(value = """
