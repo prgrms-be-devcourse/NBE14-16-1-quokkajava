@@ -24,8 +24,29 @@ export function getCart(): CartItem[] {
   }
 }
 
+// 같은 탭에서 장바구니가 바뀌면 알리는 이벤트 (다른 탭은 브라우저가 "storage" 이벤트로 알려 준다)
+export const CART_CHANGE_EVENT = "cart-change";
+
 export function saveCart(items: CartItem[]): void {
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+  window.dispatchEvent(new Event(CART_CHANGE_EVENT));
+}
+
+// 수량 변경 (#67): 1~999로 맞추고, 0 이하면 뺀다
+export function updateQuantity(productId: number, quantity: number): CartItem[] {
+  if (quantity <= 0) return removeFromCart(productId);
+  const next = getCart().map((c) =>
+    c.productId === productId ? { ...c, quantity: Math.min(Math.trunc(quantity), MAX_QUANTITY) } : c,
+  );
+  saveCart(next);
+  return next;
+}
+
+// 빼기 (#67)
+export function removeFromCart(productId: number): CartItem[] {
+  const next = getCart().filter((c) => c.productId !== productId);
+  saveCart(next);
+  return next;
 }
 
 // 담기: 이미 있는 상품이면 수량을 더한다 (최대 999개)
@@ -45,4 +66,5 @@ export function addToCart(item: Omit<CartItem, "quantity">, quantity: number): C
 
 export function clearCart(): void {
   localStorage.removeItem(CART_STORAGE_KEY);
+  window.dispatchEvent(new Event(CART_CHANGE_EVENT));
 }
