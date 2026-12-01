@@ -322,4 +322,77 @@ public class AdminOrderControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("3"));
     }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 정상")
+    void t9() throws Exception {
+        String today = LocalDate.now().toString();
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "ORDERED")
+                                .param("deliveryDate", today)
+                                .param("page", "0")
+                                .param("size", "100")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 잘못된 status")
+    void t10() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "ABC")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("5"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 없는 날짜")
+    void t11() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("deliveryDate", "2026-13-01")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("5"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 음수 page")
+    void t12() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("page", "-1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("3"))
+                .andExpect(jsonPath("$.data[0].field").value("page"));
+    }
 }
