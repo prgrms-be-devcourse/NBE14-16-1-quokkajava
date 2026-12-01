@@ -1,6 +1,8 @@
 package com.cafeproject.domain.order.service;
 
+import com.cafeproject.domain.order.dto.AdminOrderSearchType;
 import com.cafeproject.domain.order.dto.OrderCreateRequest;
+import com.cafeproject.global.globalExceptionHandler.CommonError;
 import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
@@ -120,7 +122,12 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageDto<OrderResponse> getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size) {
+    public PageDto<OrderResponse> getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size, AdminOrderSearchType searchType, String keyword) {
+        String trimmed = keyword == null ? "" : keyword.trim();
+        if(!trimmed.isEmpty() && searchType == null) {
+            throw new BusinessException(CommonError.MISSING_PARAMETER);
+        }
+
         Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size));
 
         List<OrderResponse> list = idPage.isEmpty() ? List.of()

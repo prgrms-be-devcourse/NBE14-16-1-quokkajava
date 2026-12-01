@@ -103,7 +103,7 @@ public class AdminOrderControllerTest {
                 )
                 .andDo(print());
 
-        List<OrderResponse> orders = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> orders = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         resultActions
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
@@ -135,7 +135,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 단건조회")
     void t2() throws Exception {
-        OrderResponse order = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse order = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         long id = order.orderId();
 
         ResultActions resultActions = mockMvc
@@ -194,7 +194,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, ORDERED → PREPARING")
     void t4() throws Exception {
-        OrderResponse before = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse before = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         long id = before.orderId();
 
         ResultActions resultActions = mockMvc
@@ -228,7 +228,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 단계 건너뛸 시(ORDERED → SHIPPING) 409")
     void t5() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -280,7 +280,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 상태 누락 400")
     void t7() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -302,7 +302,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 없는 값 400")
     void t8() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -399,7 +399,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, status 필터")
     void t16() throws Exception {
-        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         orderService.changeStatus(latest.orderId(), OrderStatus.PREPARING);
 
         ResultActions resultActions = mockMvc
@@ -477,7 +477,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, size=1이면 첫 페이지에 최신 주문 1건")
     void t20() throws Exception {
-        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -500,7 +500,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, 두 번째 페이지에는 그다음 주문")
     void t21() throws Exception {
-        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         ResultActions resultActions = mockMvc
                 .perform(
