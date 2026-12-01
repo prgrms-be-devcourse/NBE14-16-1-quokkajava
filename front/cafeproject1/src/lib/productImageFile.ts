@@ -6,7 +6,8 @@
 //   - https://... (백엔드 허용 목록을 통과한 외부 주소) → 최적화 없이 그대로 표시
 //     (외부 저장소는 보통 자체적으로 크기 조절을 해 주므로 우리 서버가 다시 줄일 필요가 없다)
 
-// 우리 주소로 쓰는 이미지 경로: /images 는 프론트 public 폴더, /uploads/products 는 백엔드 파일을 넘겨받음
+// 우리 주소로 쓰는 이미지 경로: 둘 다 백엔드 파일을 next.config.ts 의 rewrites로 넘겨받음
+// (/images 는 기본 상품 이미지, /uploads/products 는 관리자 업로드 이미지)
 // (next.config.ts 의 localPatterns도 이 값으로 만든다)
 export const LOCAL_IMAGE_PREFIXES = ["/images/", "/uploads/products/"] as const;
 

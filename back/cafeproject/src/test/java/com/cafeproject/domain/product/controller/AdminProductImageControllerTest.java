@@ -265,4 +265,16 @@ class AdminProductImageControllerTest {
         mvc.perform(get("/uploads/products/00000000-0000-0000-0000-000000000000.png"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("기본 상품 이미지 /images/products/1~4.png - 백엔드가 200으로 내려준다, 없는 파일은 404")
+    void t13() throws Exception {
+        for (int i = 1; i <= 4; i++) {
+            mvc.perform(get("/images/products/%d.png".formatted(i)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("image/png"));
+        }
+        mvc.perform(get("/images/products/none.png"))
+                .andExpect(status().isNotFound());
+    }
 }
