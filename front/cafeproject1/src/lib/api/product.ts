@@ -4,13 +4,16 @@ import type {
   ProductCreateRequest,
   ProductModifyRequest,
 } from "@/types/product";
+import type { PageDto } from "@/types/page";
 import { apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 // ── 고객 ──────────────────────────────────────────
 
-// 판매 중인 상품 목록
-export function getProducts() {
-  return apiGet<CustomerProduct[]>("/api/products");
+// 판매 중인 상품 목록 (페이지 단위, page는 0부터, 최신 등록순)
+export const CUSTOMER_PAGE_SIZE = 12;
+
+export function getProducts(page = 0, size = CUSTOMER_PAGE_SIZE) {
+  return apiGet<PageDto<CustomerProduct>>(`/api/products?page=${page}&size=${size}`);
 }
 
 // 판매 중인 상품 단건
@@ -20,10 +23,13 @@ export function getProduct(id: number) {
 
 // ── 관리자 ────────────────────────────────────────
 
-// 전체 목록, onSale을 주면 판매중/판매중지만
-export function getAdminProducts(onSale?: boolean) {
-  const query = onSale === undefined ? "" : `?onSale=${onSale}`;
-  return apiGet<AdminProduct[]>(`/api/admin/products${query}`);
+// 전체 목록 (페이지 단위, page는 0부터, 최신 등록순), onSale을 주면 판매중/판매중지만
+export const ADMIN_PAGE_SIZE = 20;
+
+export function getAdminProducts({ onSale, page = 0, size = ADMIN_PAGE_SIZE }: { onSale?: boolean; page?: number; size?: number } = {}) {
+  const query = new URLSearchParams({ page: String(page), size: String(size) });
+  if (onSale !== undefined) query.set("onSale", String(onSale));
+  return apiGet<PageDto<AdminProduct>>(`/api/admin/products?${query}`);
 }
 
 export function getAdminProduct(id: number) {
