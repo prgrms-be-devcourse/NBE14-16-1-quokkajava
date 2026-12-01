@@ -30,7 +30,8 @@ const MESSAGES = {
   NAME_REQUIRED: "상품명은 필수입니다.",
   ORIGIN_SIZE: "원산지는 255자 이하여야 합니다.",
   DESCRIPTION_SIZE: "설명은 255자 이하여야 합니다.",
-  IMAGE_URL_INVALID: "http(s) 주소 또는 /로 시작하는 경로여야 합니다.",
+  IMAGE_URL_INVALID: "http(s) 주소 또는 /images/, /uploads/products/로 시작하는 경로여야 합니다.",
+  IMAGE_URL_SIZE: "이미지 주소는 255자 이하여야 합니다.",
   PRICE_REQUIRED: "가격은 필수입니다.",
   PRICE_POSITIVE_OR_ZERO: "가격은 0 이상이어야 합니다.",
   PRICE_INTEGER: "가격은 정수로 입력해야 합니다.",
@@ -40,8 +41,9 @@ const MESSAGES = {
 };
 
 // 백엔드 ProductValidationMessage.IMAGE_URL_REGEXP와 같은 규칙
-// http(s)://호스트... 또는 /경로 (공백 불가, //로 시작하는 주소 불가)
-const IMAGE_URL_PATTERN = /^(https?:\/\/[^\s/]+\S*|\/[^\s/]\S*)$/;
+// http(s)://호스트... 또는 /images/..., /uploads/products/... (경로 조각은 영문·숫자·_·-로 시작)
+const IMAGE_URL_PATTERN =
+  /^(https?:\/\/[^\s/]+\S*|\/(images|uploads\/products)(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+)$/;
 
 function toValues(product?: AdminProduct): Values {
   return {
@@ -64,6 +66,7 @@ function validate(v: Values, initial: Values, isEdit: boolean): FieldErrors {
   const url = v.imageUrl.trim();
   if (url !== "") {
     if (!IMAGE_URL_PATTERN.test(url)) errors.imageUrl = MESSAGES.IMAGE_URL_INVALID;
+    else if (url.length > MAX_TEXT) errors.imageUrl = MESSAGES.IMAGE_URL_SIZE;
   } else if (isEdit && initial.imageUrl !== "") {
     errors.imageUrl = MESSAGES.IMAGE_URL_CANNOT_CLEAR;
   }
