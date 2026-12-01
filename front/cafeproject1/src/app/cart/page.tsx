@@ -81,9 +81,10 @@ function CartRow({ item }: { item: CartItem }) {
     <li className="flex items-center gap-4 py-4">
       <Link
         href={`/products/${item.productId}`}
-        className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-900"
+        className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-100 dark:bg-zinc-900"
       >
-        <ProductImage src={item.imageUrl} alt={item.name} fallbackClassName="text-[10px]" />
+        {/* #188 next/image 전환: 칸 크기(64px)를 sizes로 알려 주고, fill 방식이라 칸에 relative 필요 */}
+        <ProductImage src={item.imageUrl} alt={item.name} sizes="64px" fallbackClassName="text-[10px]" />
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">

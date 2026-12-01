@@ -39,3 +39,6 @@ out/
 ###custom###
 db_dev.*
 .env
+
+# 관리자 화면에서 업로드한 상품 이미지 (app.image.upload-dir)
+/uploads/

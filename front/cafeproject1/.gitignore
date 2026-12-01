@@ -39,6 +39,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# 관리자 화면에서 업로드한 상품 이미지 (로컬 개발용)
-/uploads

@@ -40,8 +40,14 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <article className="grid gap-8 md:grid-cols-2">
-      <div className="flex aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-lg bg-zinc-100 md:max-w-none dark:bg-zinc-900">
-        <ProductImage src={product.imageUrl} alt={product.name} />
+      <div className="relative flex aspect-square w-full max-w-sm items-center justify-center overflow-hidden rounded-lg bg-zinc-100 md:max-w-none dark:bg-zinc-900">
+        {/* 768px 이상은 2열 중 왼쪽(최대 480px), 그 아래는 최대 384px(max-w-sm) */}
+        <ProductImage
+          src={product.imageUrl}
+          alt={product.name}
+          sizes="(min-width: 1024px) 480px, (min-width: 768px) 50vw, 384px"
+          eager
+        />
       </div>
       <div className="flex flex-col gap-3">
         {product.origin && <p className="text-sm text-zinc-500">{product.origin}</p>}

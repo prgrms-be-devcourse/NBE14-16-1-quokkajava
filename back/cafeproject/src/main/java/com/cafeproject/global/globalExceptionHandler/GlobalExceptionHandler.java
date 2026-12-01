@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -51,6 +53,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<RsData<Void>> handleMissingParam(MissingServletRequestParameterException e) {
         return toResponse(CommonError.MISSING_PARAMETER);
+    }
+
+    // multipart 요청에 필요한 항목(예: 이미지 업로드의 file)이 없음
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<RsData<Void>> handleMissingPart(MissingServletRequestPartException e) {
+        return toResponse(CommonError.MISSING_PARAMETER);
+    }
+
+    // 업로드 크기가 spring.servlet.multipart 제한을 넘음 (서비스에서 검사하기 전에 서버가 거절)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<RsData<Void>> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        return toResponse(CommonError.PAYLOAD_TOO_LARGE);
     }
 
     // @RequestParam, @PathVariable 검증 실패 (예: @Email, @NotBlank)

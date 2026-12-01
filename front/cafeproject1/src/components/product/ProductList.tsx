@@ -26,10 +26,11 @@ export default async function ProductList() {
 
   return (
     <ul className={GRID}>
-      {products.map((product) => (
+      {products.map((product, index) => (
         <li key={product.id}>
           <Link href={`/products/${product.id}`} className="block h-full rounded-lg transition hover:opacity-80 focus-visible:outline-2">
-            <ProductCard product={product} />
+            {/* 첫 줄(데스크톱 4열)은 처음 화면에 보이므로 먼저 불러온다 */}
+            <ProductCard product={product} eager={index < 4} />
           </Link>
         </li>
       ))}

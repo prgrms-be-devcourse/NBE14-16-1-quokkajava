@@ -1,6 +1,19 @@
-// 상품 이미지 업로드 파일 규칙 (업로드 라우트와 등록 폼이 같이 쓴다)
+// 상품 이미지 규칙 (업로드 라우트, 등록 폼, ProductImage, next.config.ts가 같이 쓴다)
+//
+// 이미지 주소를 받을지는 백엔드가 정한다 (@ImageUrl, application.yaml 의 app.image.allowed-url-prefixes).
+// 프론트는 외부 이미지 허용 목록을 따로 갖지 않고, 백엔드가 저장해 준 주소를 이렇게 그리기만 한다.
+//   - 우리 서버 경로(/images/..., /uploads/products/...) → next/image로 최적화
+//   - https://... (백엔드 허용 목록을 통과한 외부 주소) → 최적화 없이 그대로 표시
+//     (외부 저장소는 보통 자체적으로 크기 조절을 해 주므로 우리 서버가 다시 줄일 필요가 없다)
 
-export const UPLOAD_URL_PREFIX = "/uploads/products";
+// 우리 주소로 쓰는 이미지 경로: /images 는 프론트 public 폴더, /uploads/products 는 백엔드 파일을 넘겨받음
+// (next.config.ts 의 localPatterns도 이 값으로 만든다)
+export const LOCAL_IMAGE_PREFIXES = ["/images/", "/uploads/products/"] as const;
+
+export function isLocalImagePath(src: string): boolean {
+  return LOCAL_IMAGE_PREFIXES.some((prefix) => src.startsWith(prefix));
+}
+
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
 
 // 허용하는 형식. SVG는 스크립트를 담을 수 있어서 받지 않는다
@@ -19,22 +32,3 @@ export function isImageMimeType(type: string): type is ImageMimeType {
   return type in IMAGE_TYPES;
 }
 
-// 업로드 파일 이름: 서버가 만든 무작위 이름 + 확장자만 허용 (경로 조작 방지)
-export const UPLOAD_FILE_NAME = /^[a-f0-9-]{36}\.(png|jpg|webp|gif)$/;
-
-export const CONTENT_TYPE_BY_EXT: Record<string, ImageMimeType> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  webp: "image/webp",
-  gif: "image/gif",
-};
-
-// 파일 앞부분(매직 넘버)으로 실제 이미지 형식을 확인한다. 확장자·MIME만 믿지 않기 위함
-export function sniffImageType(bytes: Uint8Array): ImageMimeType | null {
-  const starts = (sig: number[], offset = 0) => sig.every((b, i) => bytes[offset + i] === b);
-  if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
-  if (starts([0xff, 0xd8, 0xff])) return "image/jpeg";
-  if (starts([0x47, 0x49, 0x46, 0x38])) return "image/gif";
-  if (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
-  return null;
-}
