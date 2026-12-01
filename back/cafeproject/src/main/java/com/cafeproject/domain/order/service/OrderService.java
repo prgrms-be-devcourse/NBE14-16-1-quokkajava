@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -128,7 +129,19 @@ public class OrderService {
             throw new BusinessException(CommonError.MISSING_PARAMETER);
         }
 
-        Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size));
+        String pattern = trimmed.isEmpty() ? null
+                : "%" + escapeLike(trimmed.toLowerCase(Locale.ROOT)) + "%";
+
+        String email = null, productName = null, zipcode = null;
+        if(pattern != null){
+            switch (searchType) {
+                case EMAIL -> email = pattern;
+                case PRODUCT_NAME -> productName = pattern;
+                case ZIPCODE -> zipcode = pattern;
+            }
+        }
+
+        Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size), email, productName, zipcode);
 
         List<OrderResponse> list = idPage.isEmpty() ? List.of()
                 : orderRepository.findWithItemsByIdIn(idPage.getContent())
@@ -137,5 +150,11 @@ public class OrderService {
                     .toList();
 
         return PageDto.from(new PageImpl<>(list, idPage.getPageable(), idPage.getTotalElements()));
+    }
+    private static String escapeLike(String str) {
+        return str
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }
