@@ -1,0 +1,19 @@
+# 배포(Railway)용 프로필: Dockerfile 이 SPRING_PROFILES_ACTIVE=prod 로 켠다
+# DB 값은 Railway MySQL 서비스가 주는 변수(MYSQLHOST 등)를 백엔드 서비스 Variables 에 참조로 넣어 쓴다
+#   예) MYSQLHOST=${{MySQL.MYSQLHOST}}
+spring:
+  output:
+    ansi:
+      enabled: never
+  datasource:
+    url: jdbc:mysql://${MYSQLHOST}:${MYSQLPORT:3306}/${MYSQLDATABASE}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: ${MYSQLUSER}
+    password: ${MYSQLPASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        highlight_sql: false
+        use_sql_comments: false

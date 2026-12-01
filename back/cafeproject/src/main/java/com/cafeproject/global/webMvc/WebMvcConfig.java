@@ -2,6 +2,7 @@ package com.cafeproject.global.webMvc;
 
 import com.cafeproject.domain.product.service.ProductImageStorage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -19,12 +20,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     private final ProductImageStorage productImageStorage;
 
+    // 허용할 프론트 주소 (app.cors.allowed-origins, 쉼표로 여러 개)
+    @Value("${app.cors.allowed-origins}")
+    private String[] allowedOrigins;
+
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry
                 .addMapping("/api/**")
-//                .allowedOrigins("https://cdpn.io", "http://localhost:3000")
-                .allowedOrigins("http://localhost:3000")
+                .allowedOrigins(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "PATCH")
                 .allowedHeaders("*")
                 .allowCredentials(true);

@@ -1,0 +1,7 @@
+.gradle
+build
+.idea
+uploads
+db_dev.*
+.env
+http
