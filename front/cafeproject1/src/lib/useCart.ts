@@ -1,7 +1,16 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { CART_CHANGE_EVENT, CART_STORAGE_KEY, getCart, type CartItem } from "@/lib/cart";
+import { CART_CHANGE_EVENT, CART_STORAGE_KEY, type CartItem } from "@/lib/cart";
+
+function parseCart(raw: string): CartItem[] {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 // localStorage(React 바깥 저장소)를 구독: 이 탭의 변경 + 다른 탭의 변경
 function subscribe(onChange: () => void) {
@@ -24,9 +33,10 @@ const getServerSnapshot = () => null; // 서버엔 localStorage가 없음 → "�
 export function useCart(): { items: CartItem[] | null; totalPrice: number; totalQuantity: number } {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  // getCart()로 다시 읽지 않고 구독한 raw를 직접 파싱 → 결과가 raw에만 의존 (React Compiler 메모이제이션과 맞음)
   return useMemo(() => {
     if (raw === null) return { items: null, totalPrice: 0, totalQuantity: 0 };
-    const items = getCart();
+    const items = parseCart(raw);
     return {
       items,
       totalPrice: items.reduce((sum, c) => sum + c.price * c.quantity, 0),
