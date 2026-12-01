@@ -2,7 +2,10 @@ import Link from "next/link";
 import { ApiError } from "@/lib/api/client";
 import { getAdminProducts } from "@/lib/api/product";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { parsePage } from "@/lib/pagination";
 import type { AdminProduct } from "@/types/product";
+import type { PageDto } from "@/types/page";
+import Pagination from "@/components/Pagination";
 import ProductImage from "@/components/product/ProductImage";
 import OnSaleToggle from "./OnSaleToggle";
 
@@ -19,6 +22,15 @@ function parseOnSale(value: string | string[] | undefined): boolean | undefined 
   if (value === "true") return true;
   if (value === "false") return false;
   return undefined;
+}
+
+// 필터를 유지한 채 페이지만 바꾼 주소 (1페이지는 page를 생략)
+function pageHref(onSale: boolean | undefined, page: number): string {
+  const query = new URLSearchParams();
+  if (onSale !== undefined) query.set("onSale", String(onSale));
+  if (page > 1) query.set("page", String(page));
+  const qs = query.toString();
+  return qs ? `/admin/products?${qs}` : "/admin/products";
 }
 
 function toFilter(onSale: boolean | undefined): Filter {
@@ -46,14 +58,16 @@ export default async function AdminProductTable({ searchParams }: Props) {
   const onSale = parseOnSale(params.onSale);
   const notice = toNotice(params);
   const active = toFilter(onSale);
+  const page = parsePage(params.page);
 
-  let products: AdminProduct[] | null = null;
+  let result: PageDto<AdminProduct> | null = null;
   let error: string | null = null;
   try {
-    products = await getAdminProducts(onSale);
+    result = await getAdminProducts({ onSale, page: page - 1 });
   } catch (e) {
     error = e instanceof ApiError ? e.message : "상품을 불러오지 못했습니다.";
   }
+  const products = result?.content ?? [];
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -86,11 +100,27 @@ export default async function AdminProductTable({ searchParams }: Props) {
         </p>
       )}
 
-      {products && products.length === 0 && (
+      {result && result.totalElements === 0 && (
         <p className="py-16 text-center text-zinc-500">해당하는 상품이 없습니다.</p>
       )}
 
-      {products && products.length > 0 && (
+      {/* 마지막 페이지를 넘는 주소로 들어온 경우 */}
+      {result && result.totalElements > 0 && products.length === 0 && (
+        <p className="py-16 text-center text-zinc-500">
+          해당 페이지에 상품이 없습니다.{" "}
+          <Link href={pageHref(onSale, 1)} className="underline">
+            첫 페이지로
+          </Link>
+        </p>
+      )}
+
+      {result && (
+        <p className="text-sm text-zinc-500">
+          총 <span className="tabular-nums">{result.totalElements}</span>개
+        </p>
+      )}
+
+      {products.length > 0 && (
         <div className="relative overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
@@ -151,6 +181,10 @@ export default async function AdminProductTable({ searchParams }: Props) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {result && (
+        <Pagination page={page} totalPages={result.totalPages} hrefFor={(n) => pageHref(onSale, n)} />
       )}
     </div>
   );
