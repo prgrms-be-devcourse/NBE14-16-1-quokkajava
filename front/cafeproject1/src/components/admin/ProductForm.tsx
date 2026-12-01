@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ApiError } from "@/lib/api/client";
 import { createProduct, modifyProduct } from "@/lib/api/product";
+import { ACCEPT_ATTR, uploadProductImage } from "@/lib/api/upload";
+import ProductImage from "@/components/product/ProductImage";
 import type { AdminProduct, ProductCreateRequest } from "@/types/product";
 
 // 입력칸 이름 = 백엔드 요청 필드 이름 (서버 검증 에러의 field와 그대로 맞물린다)
@@ -28,7 +30,8 @@ const MESSAGES = {
   NAME_REQUIRED: "상품명은 필수입니다.",
   ORIGIN_SIZE: "원산지는 255자 이하여야 합니다.",
   DESCRIPTION_SIZE: "설명은 255자 이하여야 합니다.",
-  IMAGE_URL_INVALID: "http 또는 https로 시작하는 올바른 URL이어야 합니다.",
+  IMAGE_URL_INVALID: "http(s) 주소 또는 /images/, /uploads/products/로 시작하는 경로여야 합니다.",
+  IMAGE_URL_SIZE: "이미지 주소는 255자 이하여야 합니다.",
   PRICE_REQUIRED: "가격은 필수입니다.",
   PRICE_POSITIVE_OR_ZERO: "가격은 0 이상이어야 합니다.",
   PRICE_INTEGER: "가격은 정수로 입력해야 합니다.",
@@ -36,6 +39,11 @@ const MESSAGES = {
   // 백엔드 수정 API는 빈 값을 URL 형식 오류로 거절해서, 한 번 넣은 이미지를 지울 수 없다
   IMAGE_URL_CANNOT_CLEAR: "이미지 URL은 비울 수 없습니다. 다른 URL로만 바꿀 수 있습니다.",
 };
+
+// 백엔드 ProductValidationMessage.IMAGE_URL_REGEXP와 같은 규칙
+// http(s)://호스트... 또는 /images/..., /uploads/products/... (경로 조각은 영문·숫자·_·-로 시작)
+const IMAGE_URL_PATTERN =
+  /^(https?:\/\/[^\s/]+\S*|\/(images|uploads\/products)(\/[A-Za-z0-9_-][A-Za-z0-9._-]*)+)$/;
 
 function toValues(product?: AdminProduct): Values {
   return {
@@ -57,15 +65,8 @@ function validate(v: Values, initial: Values, isEdit: boolean): FieldErrors {
 
   const url = v.imageUrl.trim();
   if (url !== "") {
-    let ok = /^https?:\/\//.test(url);
-    if (ok) {
-      try {
-        new URL(url);
-      } catch {
-        ok = false;
-      }
-    }
-    if (!ok) errors.imageUrl = MESSAGES.IMAGE_URL_INVALID;
+    if (!IMAGE_URL_PATTERN.test(url)) errors.imageUrl = MESSAGES.IMAGE_URL_INVALID;
+    else if (url.length > MAX_TEXT) errors.imageUrl = MESSAGES.IMAGE_URL_SIZE;
   } else if (isEdit && initial.imageUrl !== "") {
     errors.imageUrl = MESSAGES.IMAGE_URL_CANNOT_CLEAR;
   }
@@ -120,14 +121,40 @@ export default function ProductForm({ product }: Props) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
+
+  // 입력한 이미지 주소가 올바를 때만 미리보기
+  const trimmedImageUrl = values.imageUrl.trim();
+  const previewSrc = IMAGE_URL_PATTERN.test(trimmedImageUrl) ? trimmedImageUrl : null;
 
   function set<K extends keyof Values>(key: K, value: Values[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
     if (key in errors) setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
+  // 파일을 고르면 바로 올리고, 돌려받은 경로(/uploads/products/...)를 이미지 주소에 넣는다
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setErrors((prev) => ({ ...prev, imageUrl: undefined }));
+    try {
+      set("imageUrl", await uploadProductImage(file));
+    } catch (err) {
+      setErrors((prev) => ({
+        ...prev,
+        imageUrl: err instanceof Error ? err.message : "이미지를 올리지 못했습니다.",
+      }));
+    } finally {
+      setUploading(false);
+      input.value = ""; // 같은 파일을 다시 골라도 onChange가 불리도록
+    }
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (uploading) return;
     setFormError(null);
 
     const clientErrors = validate(values, initial, isEdit);
@@ -218,11 +245,41 @@ export default function ProductForm({ product }: Props) {
         />
       </Field>
 
-      <Field label="이미지 URL" error={errors.imageUrl} htmlFor="imageUrl">
+      <Field label="이미지" error={errors.imageUrl} htmlFor="imageFile">
+        <div className="flex items-center gap-4">
+          <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">
+            <ProductImage
+              src={previewSrc}
+              alt="상품 이미지 미리보기"
+              fallbackText="미리보기 없음"
+              fallbackClassName="text-xs text-center"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="imageFile"
+              aria-disabled={uploading}
+              className={`w-fit cursor-pointer rounded-md border border-zinc-300 px-4 py-2 text-sm hover:bg-zinc-100 focus-within:ring-2 focus-within:ring-zinc-300 dark:border-zinc-700 dark:hover:bg-zinc-900 ${uploading ? "pointer-events-none opacity-50" : ""}`}
+            >
+              {uploading ? "올리는 중…" : values.imageUrl ? "다른 파일 선택" : "파일 선택"}
+              <input
+                id="imageFile"
+                type="file"
+                accept={ACCEPT_ATTR}
+                onChange={handleFile}
+                disabled={uploading}
+                className="sr-only"
+              />
+            </label>
+            <p className="text-xs text-zinc-500">PNG·JPG·WEBP·GIF, 5MB 이하</p>
+          </div>
+        </div>
         <input
           id="imageUrl"
-          type="url"
-          placeholder="https://"
+          type="text"
+          inputMode="url"
+          aria-label="이미지 주소"
+          placeholder="또는 이미지 주소 입력 (https://… 또는 /images/…)"
           value={values.imageUrl}
           onChange={(e) => set("imageUrl", e.target.value)}
           className={inputClass(errors.imageUrl)}
@@ -243,7 +300,7 @@ export default function ProductForm({ product }: Props) {
       <div className="flex gap-2">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || uploading}
           className="rounded-md bg-zinc-900 px-5 py-2 text-sm text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
         >
           {pending ? "저장 중…" : isEdit ? "수정" : "등록"}
