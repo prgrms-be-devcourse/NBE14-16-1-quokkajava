@@ -17,7 +17,7 @@ import java.util.List;
  * - 테스트(test 프로필)에서는 실행하지 않는다: 테스트는 각자 데이터를 직접 만든다
  * - 상품이 하나라도 있으면 건너뛴다: 서버를 여러 번 켜도 중복으로 들어가지 않는다
  * - 가격·설명은 개발용 예시 값이다
- * - 이미지는 프론트 public/images/products/ 의 테스트 이미지 (프론트가 /images/... 로 제공)
+ * - 이미지는 백엔드 src/main/resources/images/products/ 의 테스트 이미지 (백엔드가 /images/... 로 제공, WebMvcConfig)
  */
 @Slf4j
 @Component

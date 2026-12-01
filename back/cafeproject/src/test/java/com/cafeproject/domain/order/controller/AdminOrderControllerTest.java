@@ -59,8 +59,43 @@ public class AdminOrderControllerTest {
         orderService.save(order2);
     }
 
+//    @Test
+//    @DisplayName("관리자 주문 다건조회")
+//    void t1() throws Exception {
+//        ResultActions resultActions = mockMvc
+//                .perform(
+//                        get("/api/admin/orders")
+//                )
+//                .andDo(print());
+//
+//        List<OrderResponse> orders = orderService.getAdminOrders();
+//
+//        resultActions
+//                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+//                .andExpect(handler().methodName("getItems"))
+//                .andExpect(status().isOk())
+//                .andExpect(jsonPath("$.statusCode").value(200))
+//                .andExpect(jsonPath("$.message").value("주문 목록 조회 성공"))
+//                .andExpect(jsonPath("$.data.length()").value(orders.size()));
+//
+//        for (int i = 0; i < orders.size(); i++) {
+//            OrderResponse order = orders.get(i);
+//            resultActions
+//                    .andExpect(jsonPath("$.data[%d].orderId".formatted(i)).value(order.orderId()))
+//                    .andExpect(jsonPath("$.data[%d].email".formatted(i)).value(order.email()))
+//                    .andExpect(jsonPath("$.data[%d].address".formatted(i)).value(order.address()))
+//                    .andExpect(jsonPath("$.data[%d].zipcode".formatted(i)).value(order.zipcode()))
+//                    .andExpect(jsonPath("$.data[%d].status".formatted(i)).value(order.status().name()))
+//                    .andExpect(jsonPath("$.data[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
+//                    .andExpect(jsonPath("$.data[%d].totalPrice".formatted(i)).value(order.totalPrice()))
+//                    .andExpect(jsonPath("$.data[%d].items.length()".formatted(i)).value(order.items().size()))
+//                    .andExpect(jsonPath("$.data[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+//                    .andExpect(jsonPath("$.data[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
+//        }
+//    }
+
     @Test
-    @DisplayName("관리자 주문 다건조회")
+    @DisplayName("관리자 주문 다건조회(페이지 응답)")
     void t1() throws Exception {
         ResultActions resultActions = mockMvc
                 .perform(
@@ -68,7 +103,7 @@ public class AdminOrderControllerTest {
                 )
                 .andDo(print());
 
-        List<OrderResponse> orders = orderService.getAdminOrders();
+        List<OrderResponse> orders = orderService.getAdminOrders(null, null, 0, 20).content();
 
         resultActions
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
@@ -76,28 +111,31 @@ public class AdminOrderControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.statusCode").value(200))
                 .andExpect(jsonPath("$.message").value("주문 목록 조회 성공"))
-                .andExpect(jsonPath("$.data.length()").value(orders.size()));
+                .andExpect(jsonPath("$.data.content.length()").value(orders.size()))
+                .andExpect(jsonPath("$.data.page").value(0))
+                .andExpect(jsonPath("$.data.totalElements").value(orders.size()))
+                .andExpect(jsonPath("$.data.totalPages").value(1));
 
         for (int i = 0; i < orders.size(); i++) {
             OrderResponse order = orders.get(i);
             resultActions
-                    .andExpect(jsonPath("$.data[%d].orderId".formatted(i)).value(order.orderId()))
-                    .andExpect(jsonPath("$.data[%d].email".formatted(i)).value(order.email()))
-                    .andExpect(jsonPath("$.data[%d].address".formatted(i)).value(order.address()))
-                    .andExpect(jsonPath("$.data[%d].zipcode".formatted(i)).value(order.zipcode()))
-                    .andExpect(jsonPath("$.data[%d].status".formatted(i)).value(order.status().name()))
-                    .andExpect(jsonPath("$.data[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
-                    .andExpect(jsonPath("$.data[%d].totalPrice".formatted(i)).value(order.totalPrice()))
-                    .andExpect(jsonPath("$.data[%d].items.length()".formatted(i)).value(order.items().size()))
-                    .andExpect(jsonPath("$.data[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
-                    .andExpect(jsonPath("$.data[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
+                    .andExpect(jsonPath("$.data.content[%d].orderId".formatted(i)).value(order.orderId()))
+                    .andExpect(jsonPath("$.data.content[%d].email".formatted(i)).value(order.email()))
+                    .andExpect(jsonPath("$.data.content[%d].address".formatted(i)).value(order.address()))
+                    .andExpect(jsonPath("$.data.content[%d].zipcode".formatted(i)).value(order.zipcode()))
+                    .andExpect(jsonPath("$.data.content[%d].status".formatted(i)).value(order.status().name()))
+                    .andExpect(jsonPath("$.data.content[%d].deliveryDate".formatted(i)).value(order.deliveryDate().toString()))
+                    .andExpect(jsonPath("$.data.content[%d].totalPrice".formatted(i)).value(order.totalPrice()))
+                    .andExpect(jsonPath("$.data.content[%d].items.length()".formatted(i)).value(order.items().size()))
+                    .andExpect(jsonPath("$.data.content[%d].createdAt".formatted(i)).value(Matchers.startsWith(order.createdAt().toString().substring(0, 20))))
+                    .andExpect(jsonPath("$.data.content[%d].updatedAt".formatted(i)).value(Matchers.startsWith(order.updatedAt().toString().substring(0, 20))));
         }
     }
 
     @Test
     @DisplayName("관리자 주문 단건조회")
     void t2() throws Exception {
-        OrderResponse order = orderService.getAdminOrders().getFirst();
+        OrderResponse order = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
         long id = order.orderId();
 
         ResultActions resultActions = mockMvc
@@ -156,7 +194,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, ORDERED → PREPARING")
     void t4() throws Exception {
-        OrderResponse before = orderService.getAdminOrders().getFirst();
+        OrderResponse before = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
         long id = before.orderId();
 
         ResultActions resultActions = mockMvc
@@ -190,7 +228,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 단계 건너뛸 시(ORDERED → SHIPPING) 409")
     void t5() throws Exception {
-        long id = orderService.getAdminOrders().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -242,7 +280,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 상태 누락 400")
     void t7() throws Exception {
-        long id = orderService.getAdminOrders().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -264,7 +302,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 없는 값 400")
     void t8() throws Exception {
-        long id = orderService.getAdminOrders().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -283,5 +321,219 @@ public class AdminOrderControllerTest {
                 .andExpect(handler().methodName("modifyStatus"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("3"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 정상")
+    void t9() throws Exception {
+        String today = LocalDate.now().toString();
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "ORDERED")
+                                .param("deliveryDate", today)
+                                .param("page", "0")
+                                .param("size", "100")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 잘못된 status")
+    void t10() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "ABC")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("5"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 없는 날짜")
+    void t11() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("deliveryDate", "2026-13-01")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("5"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 페이지, 400, 음수 page")
+    void t12() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("page", "-1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiAdminOrderController.class))
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("3"))
+                .andExpect(jsonPath("$.data[0].field").value("page"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, status 필터")
+    void t16() throws Exception {
+        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        orderService.changeStatus(latest.orderId(), OrderStatus.PREPARING);
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "PREPARING")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].orderId").value(latest.orderId()))
+                .andExpect(jsonPath("$.data.content[0].status").value("PREPARING"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, deliveryDate 필터")
+    void t17() throws Exception {
+        LocalDate today = LocalDate.now();
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("deliveryDate", today.toString())
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("user1@test.com"))
+                .andExpect(jsonPath("$.data.content[0].deliveryDate").value(today.toString()));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, status와 deliveryDate를 함께 걸면 둘 다 만족하는 주문만")
+    void t18() throws Exception {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "ORDERED")
+                                .param("deliveryDate", tomorrow.toString())
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("user2@test.com"))
+                .andExpect(jsonPath("$.data.content[0].status").value("ORDERED"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, 조건에 맞는 주문이 없으면 빈 페이지")
+    void t19() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("status", "DELIVERED")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(0))
+                .andExpect(jsonPath("$.data.totalElements").value(0))
+                .andExpect(jsonPath("$.data.totalPages").value(0));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, size=1이면 첫 페이지에 최신 주문 1건")
+    void t20() throws Exception {
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("page", "0")
+                                .param("size", "1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].orderId").value(all.get(0).orderId()))
+                .andExpect(jsonPath("$.data.page").value(0))
+                .andExpect(jsonPath("$.data.size").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.totalPages").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, 두 번째 페이지에는 그다음 주문")
+    void t21() throws Exception {
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("page", "1")
+                                .param("size", "1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].orderId").value(all.get(1).orderId()))
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 다건조회, 범위 밖 페이지는 content만 비고 전체 건수는 유지")
+    void t22() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("page", "5")
+                                .param("size", "1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(0))
+                .andExpect(jsonPath("$.data.page").value(5))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.totalPages").value(2));
     }
 }
