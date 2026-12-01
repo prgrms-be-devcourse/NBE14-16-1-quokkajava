@@ -7,8 +7,10 @@ import com.cafeproject.domain.product.dto.ProductRequestDTO;
 import com.cafeproject.domain.product.entity.Product;
 import com.cafeproject.domain.product.repository.ProductRepository;
 import com.cafeproject.global.globalExceptionHandler.BusinessException;
+import com.cafeproject.global.page.PageResponse;
 import com.cafeproject.domain.product.exception.ProductError;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -22,6 +24,9 @@ import java.util.Objects;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ProductService {
+    // 목록은 최신 등록순으로 고정한다 (#199, 정렬 파라미터는 받지 않음)
+    private static final Sort LATEST_FIRST = Sort.by(Sort.Direction.DESC, "id");
+
     private final ProductRepository productRepository;
     private final ProductImageStorage productImageStorage;
 
@@ -45,10 +50,12 @@ public class ProductService {
 
     // ===== 고객 API용 =====
 
-    public List<CustomerProductDTO> getOnSaleProducts() {
-        return productRepository.findByOnSaleTrue().stream()
-                .map(CustomerProductDTO::new)
-                .toList();
+    // 판매 중인 상품 목록 (페이지 단위, #199)
+    public PageResponse<CustomerProductDTO> getOnSaleProducts(int page, int size) {
+        return PageResponse.from(
+                productRepository.findByOnSaleTrue(PageResponse.pageRequest(page, size, LATEST_FIRST)),
+                CustomerProductDTO::new
+        );
     }
 
     public List<Product> findAll() {
