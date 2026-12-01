@@ -1,7 +1,8 @@
 import { ApiError } from "@/lib/api/client";
 import { getAdminOrders } from "@/lib/api/adminOrder";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { ORDER_STATUS_LABEL, type Order, type OrderItem } from "@/types/order";
+import type { Order, OrderItem } from "@/types/order";
+import OrderStatusSelect from "./OrderStatusSelect";
 
 // 예: "에티오피아 예가체프 ×2 외 1건"
 function summarizeItems(items: OrderItem[]): string {
@@ -46,7 +47,9 @@ export default async function AdminOrderTable() {
             <td>{order.address}</td>
             <td>{order.zipcode}</td>
             <td>{order.deliveryDate}</td>
-            <td>{ORDER_STATUS_LABEL[order.status]}</td>
+            <td>
+              <OrderStatusSelect orderId={order.orderId} status={order.status} />
+            </td>
             <td>{summarizeItems(order.items)}</td>
             <td>{formatPrice(order.totalPrice)}</td>
             <td>{formatDateTime(order.createdAt)}</td>

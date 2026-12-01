@@ -1,9 +1,15 @@
-import { apiGet } from "@/lib/api/client";
-import type { Order } from "@/types/order";
+import { apiGet, apiPatch } from "@/lib/api/client";
+import type { Order, OrderStatus } from "@/types/order";
 import type { RsData } from "@/types/rsData";
 
 // 관리자 주문 API도 GET이 RsData로 감싸서 온다 (order.ts와 같음)
 export async function getAdminOrders(): Promise<Order[]> {
   const rs = await apiGet<RsData<Order[]>>("/api/admin/orders");
   return rs.data ?? [];
+}
+
+// 허용되지 않는 전이는 409 INVALID_STATUS_TRANSITION
+export async function changeOrderStatus(id: number, status: OrderStatus): Promise<Order> {
+  const rs = await apiPatch<Order>(`/api/admin/orders/${id}`, { status });
+  return rs.data!;
 }
