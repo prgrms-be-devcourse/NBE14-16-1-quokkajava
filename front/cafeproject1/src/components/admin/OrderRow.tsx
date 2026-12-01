@@ -52,6 +52,7 @@ export default function OrderRow({ order, onOpen, onStatusChanged }: Props) {
         {order.address}
         <p className="text-xs tabular-nums text-zinc-500">우편번호 {order.zipcode}</p>
       </td>
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums">{order.deliveryDate}</td>
       <td className="min-w-40 px-4 py-3">
         <OrderStatusSelect
           orderId={order.orderId}

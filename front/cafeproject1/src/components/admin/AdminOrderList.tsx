@@ -11,6 +11,7 @@ const COLUMNS = [
   { label: "주문번호" },
   { label: "이메일" },
   { label: "배송지" },
+  { label: "배송일" },
   { label: "상태" },
   { label: "상품" },
   { label: "총액", className: "text-right" },
@@ -65,7 +66,7 @@ export default function AdminOrderList({ orders }: { orders: Order[] }) {
   return (
     <>
       <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-        <table className="w-full min-w-[860px] text-left text-sm">
+        <table className="w-full min-w-[960px] text-left text-sm">
           <thead className="whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 dark:bg-zinc-900">
             <tr>
               {COLUMNS.map((c) => (
