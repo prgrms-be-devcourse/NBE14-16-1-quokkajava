@@ -6,15 +6,18 @@ import OrderDetailDialog, { type OrderDetailDialogHandle } from "./OrderDetailDi
 import OrderRow from "./OrderRow";
 import type { StatusChangeResult } from "./OrderStatusSelect";
 
+// 넓은 화면의 표는 칸 폭을 미리 정한다(table-fixed). 내용 길이로 폭을 정하면 긴 값 하나가 표를 본문 밖으로 밀어낸다
+// 폭이 없는 칸(배송지)이 남는 폭을 갖는다. 이메일, 배송지, 상품은 길면 칸 안에서 줄을 바꾼다
 const COLUMNS = [
-  { label: "주문번호" },
-  { label: "이메일" },
+  { label: "주문번호", className: "lg:w-16" },
+  { label: "이메일", className: "lg:w-[170px]" },
   { label: "배송지" },
-  { label: "배송일" },
-  { label: "상태" },
-  { label: "상품" },
-  { label: "총액", className: "text-right" },
-  { label: "주문시각" },
+  { label: "배송일", className: "lg:w-24" },
+  // 취소 확인 버튼 두 개가 들어가는 폭
+  { label: "상태", className: "lg:w-40" },
+  { label: "상품", className: "lg:w-[150px]" },
+  { label: "총액", className: "text-right lg:w-28" },
+  { label: "주문시각", className: "lg:w-24" },
 ];
 
 // 알림이 떠 있는 시간. 오류는 읽을 시간을 더 준다
@@ -47,7 +50,7 @@ export default function AdminOrderList({ orders }: { orders: Order[] }) {
     <>
       {/* 좁은 화면(lg 미만)에서는 표를 풀어 주문마다 카드로 보여 준다(sm 이상은 2열). 칸 배치는 OrderRow에 있다 */}
       <div className="border-zinc-200 lg:overflow-x-auto lg:rounded-lg lg:border dark:border-zinc-800">
-        <table className="block w-full text-left text-sm lg:table">
+        <table className="block w-full text-left text-sm lg:table lg:table-fixed">
           <thead className="hidden whitespace-nowrap bg-zinc-50 text-xs text-zinc-500 lg:table-header-group dark:bg-zinc-900">
             <tr>
               {COLUMNS.map((c) => (
