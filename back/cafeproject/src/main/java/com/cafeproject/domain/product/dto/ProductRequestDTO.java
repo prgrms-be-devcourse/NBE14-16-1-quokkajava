@@ -15,6 +15,7 @@ public record ProductRequestDTO(
         String description,
 
         @Pattern(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
+        @Size(max = IMAGE_URL_MAX_LENGTH, message = IMAGE_URL_SIZE)
         String imageUrl,
 
         @NotNull(message = PRICE_REQUIRED)

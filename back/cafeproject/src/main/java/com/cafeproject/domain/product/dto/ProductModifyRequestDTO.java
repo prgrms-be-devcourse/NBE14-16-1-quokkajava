@@ -24,6 +24,7 @@ public record ProductModifyRequestDTO(
 
         @Nullable
         @Pattern(regexp = IMAGE_URL_REGEXP, message = IMAGE_URL_INVALID)
+        @Size(max = IMAGE_URL_MAX_LENGTH, message = IMAGE_URL_SIZE)
         String imageUrl,
 
         @Nullable

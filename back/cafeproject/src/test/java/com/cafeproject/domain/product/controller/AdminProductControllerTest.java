@@ -533,7 +533,12 @@ class AdminProductControllerTest {
     void t21() throws Exception {
         CommonError error = CommonError.INVALID_INPUT_VALUE;
 
-        for (String imageUrl : List.of("//evil.example.com/a.png", "/images/a b.png", "images/a.png")) {
+        for (String imageUrl : List.of(
+                "//evil.example.com/a.png", "/images/a b.png", "images/a.png",
+                // 이미지 폴더(/images/, /uploads/products/)가 아닌 경로
+                "/api/admin/products", "/etc/passwd", "/images", "/images/",
+                // . 또는 ..으로 시작하는 경로 조각
+                "/images/../a.png", "/uploads/products/../../a.png", "/images/.hidden.png")) {
             mvc.perform(
                     post("/api/admin/products")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -547,5 +552,45 @@ class AdminProductControllerTest {
         }
 
         assertEquals(4, productService.count());
+    }
+
+    @Test
+    @DisplayName("상품 생성/수정, 255자를 넘는 imageUrl - 400 에러 (DB 에러 500이 아니라)")
+    void t22() throws Exception {
+        Product product = productService.findLatest();
+        CommonError error = CommonError.INVALID_INPUT_VALUE;
+        String ok = "https://example.com/" + "a".repeat(255 - "https://example.com/".length());
+        String tooLong = ok + "a";
+
+        mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "new coffee", "price": 1000, "imageUrl": "%s"}
+                                """.formatted(ok))
+        ).andDo(print())
+                .andExpect(status().isCreated());
+
+        mvc.perform(
+                post("/api/admin/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "new coffee", "price": 1000, "imageUrl": "%s"}
+                                """.formatted(tooLong))
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_SIZE));
+
+        mvc.perform(
+                put("/api/admin/products/%d".formatted(product.getId()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"imageUrl": "%s"}
+                                """.formatted(tooLong))
+        ).andDo(print())
+                .andExpect(status().is(error.getStatus().value()))
+                .andExpect(jsonPath("$.data[0].field").value("imageUrl"))
+                .andExpect(jsonPath("$.data[0].reason").value(ProductValidationMessage.IMAGE_URL_SIZE));
     }
 }
