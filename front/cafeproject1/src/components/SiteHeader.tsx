@@ -11,6 +11,12 @@ export default function SiteHeader() {
           <Link href="/" className="hover:underline">
             상품
           </Link>
+          <Link href="/cart" className="hover:underline">
+            장바구니
+          </Link>
+          <Link href="/orders" className="hover:underline">
+            내 주문
+          </Link>
           <Link href="/admin/products" className="hover:underline">
             관리자
           </Link>
