@@ -1,7 +1,7 @@
 package com.cafeproject.domain.order.service;
 
 import com.cafeproject.domain.order.dto.OrderCreateRequest;
-import com.cafeproject.domain.order.dto.OrderPageDto;
+import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
 import com.cafeproject.domain.order.entity.OrderStatus;
@@ -112,7 +112,7 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public OrderPageDto getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size) {
+    public PageDto<OrderResponse> getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size) {
         Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size));
 
         List<OrderResponse> list = idPage.isEmpty() ? List.of()
@@ -121,6 +121,6 @@ public class OrderService {
                     .map(OrderResponse::from)
                     .toList();
 
-        return OrderPageDto.from(new PageImpl<>(list, idPage.getPageable(), idPage.getTotalElements()));
+        return PageDto.from(new PageImpl<>(list, idPage.getPageable(), idPage.getTotalElements()));
     }
 }
