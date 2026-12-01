@@ -2,6 +2,8 @@ package com.cafeproject.domain.order.repository;
 
 import com.cafeproject.domain.order.entity.Order;
 import com.cafeproject.domain.order.entity.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -32,6 +34,24 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = {"items", "items.product"})
     Optional<Order> findWithItemsById(Long id);
 
+//    @EntityGraph(attributePaths = {"items", "items.product"})
+//    List<Order> findAllByOrderByCreateDateDesc();
+
+    // 관리자 주문 페이징(#106)
+    @Query(value = """
+        SELECT o.id FROM Order o
+        WHERE (:status IS NULL OR o.status = :status)
+          AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
+        ORDER BY o.createDate DESC, o.id DESC
+        """,
+            countQuery = """
+        SELECT COUNT(o) FROM Order o
+        WHERE (:status IS NULL OR o.status = :status)
+          AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
+        """)
+    Page<Long> findAdminOrderIds(OrderStatus status, LocalDate deliveryDate, Pageable pageable);
+
     @EntityGraph(attributePaths = {"items", "items.product"})
-    List<Order> findAllByOrderByCreateDateDesc();
+    @Query("SELECT o FROM Order o WHERE o.id IN :ids ORDER BY o.createDate DESC, o.id DESC")
+    List<Order> findWithItemsByIdIn(List<Long> ids);
 }
