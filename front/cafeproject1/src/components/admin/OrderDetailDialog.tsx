@@ -4,8 +4,8 @@ import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ApiError } from "@/lib/api/client";
 import { getAdminOrder } from "@/lib/api/adminOrder";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/types/order";
-import OrderStatusSelect from "./OrderStatusSelect";
+import { ORDER_STATUS_LABEL, type Order } from "@/types/order";
+import OrderStatusSelect, { type StatusChangeResult } from "./OrderStatusSelect";
 
 export type OrderDetailDialogHandle = {
   open: (orderId: number) => void;
@@ -29,7 +29,7 @@ export default function OrderDetailDialog({ ref }: Props) {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 모달이 열려 있으면 목록의 알림은 배경 뒤에 가려지므로, 모달 안에서 따로 보여 준다
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error"; text: string } | null>(null);
 
   // 주문을 불러온다. 상태를 바꾼 뒤 다시 부를 때는 이전 내용을 그대로 보여 주다가 새 내용으로 바꾼다
   async function load(id: number) {
@@ -52,8 +52,12 @@ export default function OrderDetailDialog({ ref }: Props) {
     void load(id);
   }
 
-  function handleStatusSettled(id: number, changed: OrderStatus | null) {
-    setNotice(changed ? `상태를 바꿨습니다: ${ORDER_STATUS_LABEL[changed]}` : null);
+  function handleStatusSettled(id: number, result: StatusChangeResult) {
+    setNotice(
+      "changed" in result
+        ? { tone: "success", text: `상태를 바꿨습니다: ${ORDER_STATUS_LABEL[result.changed]}` }
+        : { tone: "error", text: result.error },
+    );
     void load(id);
   }
 
@@ -81,7 +85,7 @@ export default function OrderDetailDialog({ ref }: Props) {
             <OrderStatusSelect
               orderId={order.orderId}
               status={order.status}
-              onSettled={(changed) => handleStatusSettled(order.orderId, changed)}
+              onSettled={(result) => handleStatusSettled(order.orderId, result)}
             />
           )}
         </div>
@@ -90,8 +94,14 @@ export default function OrderDetailDialog({ ref }: Props) {
           {/* 알림 영역은 항상 두고 문구만 바꿔야 화면 낭독기가 읽는다 */}
           <div role="status" className="empty:-mb-5">
             {notice && (
-              <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-                {notice}
+              <p
+                className={`rounded-md px-3 py-2 text-sm ${
+                  notice.tone === "error"
+                    ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+                    : "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                }`}
+              >
+                {notice.text}
               </p>
             )}
           </div>
