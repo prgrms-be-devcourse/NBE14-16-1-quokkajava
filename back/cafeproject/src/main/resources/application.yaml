@@ -38,3 +38,8 @@ app:
     # 업로드한 상품 이미지를 저장하는 폴더 (이미지 서버가 생기기 전까지 백엔드가 직접 저장, git 제외)
     # 상대 경로면 서버를 실행한 폴더 기준 (bootRun 이면 back/cafeproject/uploads/products)
     upload-dir: uploads/products
+  discord:
+    # 주문 알림을 보낼 Discord Webhook 주소 (#222). 비어 있으면 보내지 않는다 (로컬·테스트 기본값)
+    # 이 주소를 아는 사람은 누구나 채널에 글을 쓸 수 있다 → git에 적지 말고 환경변수로만 넣는다
+    #   DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/...
+    webhook-url: ${DISCORD_WEBHOOK_URL:}
