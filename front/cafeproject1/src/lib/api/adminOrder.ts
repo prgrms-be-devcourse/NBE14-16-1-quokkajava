@@ -7,10 +7,20 @@ import type { RsData } from "@/types/rsData";
 export const PAGE_SIZES = [20, 50, 80, 100] as const;
 export const DEFAULT_PAGE_SIZE = 20;
 
+// 검색 기준. 한 번에 하나로만 찾는다 (부분 일치, 대소문자 무시)
+export const SEARCH_TYPE_LABEL = {
+  EMAIL: "이메일",
+  PRODUCT_NAME: "상품명",
+  ZIPCODE: "우편번호",
+} as const;
+export type AdminOrderSearchType = keyof typeof SEARCH_TYPE_LABEL;
+
 // 목록 필터. 값이 없으면 전체
 export type AdminOrderFilter = {
   status?: OrderStatus;
   deliveryDate?: string; // "2026-12-01"
+  searchType?: AdminOrderSearchType;
+  keyword?: string;
 };
 
 // 관리자 주문 API도 GET이 RsData로 감싸서 온다 (order.ts와 같음)
@@ -19,6 +29,11 @@ export async function getAdminOrders(filter: AdminOrderFilter, page: number, siz
   const query = new URLSearchParams({ page: String(page), size: String(size) });
   if (filter.status) query.set("status", filter.status);
   if (filter.deliveryDate) query.set("deliveryDate", filter.deliveryDate);
+  // keyword만 보내면 백엔드가 400이라 둘 다 있을 때만 보낸다
+  if (filter.searchType && filter.keyword) {
+    query.set("searchType", filter.searchType);
+    query.set("keyword", filter.keyword);
+  }
   const rs = await apiGet<RsData<PageDto<Order>>>(`/api/admin/orders?${query}`);
   return rs.data!;
 }

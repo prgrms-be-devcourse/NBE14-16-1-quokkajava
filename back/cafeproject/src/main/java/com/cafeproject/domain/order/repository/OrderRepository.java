@@ -39,17 +39,30 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     // 관리자 주문 페이징(#106)
     @Query(value = """
-        SELECT o.id FROM Order o
-        WHERE (:status IS NULL OR o.status = :status)
-          AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
-        ORDER BY o.createDate DESC, o.id DESC
-        """,
+    SELECT o.id FROM Order o
+    WHERE (:status IS NULL OR o.status = :status)
+      AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
+      AND (:email IS NULL OR LOWER(o.email) LIKE :email ESCAPE '\\')
+      AND (:zipcode IS NULL OR o.zipcode LIKE :zipcode ESCAPE '\\')
+      AND (:productName IS NULL OR EXISTS (
+        SELECT oi.id FROM OrderItem oi
+        WHERE oi.order = o
+          AND LOWER(oi.product.name) LIKE :productName ESCAPE '\\'))
+    ORDER BY o.createDate DESC, o.id DESC
+    """,
             countQuery = """
-        SELECT COUNT(o) FROM Order o
-        WHERE (:status IS NULL OR o.status = :status)
-          AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
-        """)
-    Page<Long> findAdminOrderIds(OrderStatus status, LocalDate deliveryDate, Pageable pageable);
+    SELECT COUNT(o) FROM Order o
+    WHERE (:status IS NULL OR o.status = :status)
+      AND (:deliveryDate IS NULL OR o.deliveryDate = :deliveryDate)
+      AND (:email IS NULL OR LOWER(o.email) LIKE :email ESCAPE '\\')
+      AND (:zipcode IS NULL OR o.zipcode LIKE :zipcode ESCAPE '\\')
+      AND (:productName IS NULL OR EXISTS (
+        SELECT oi.id FROM OrderItem oi
+        WHERE oi.order = o
+          AND LOWER(oi.product.name) LIKE :productName ESCAPE '\\'))
+    """)
+    Page<Long> findAdminOrderIds(
+            OrderStatus status, LocalDate deliveryDate, Pageable pageable, String email, String productName, String zipcode);
 
     @EntityGraph(attributePaths = {"items", "items.product"})
     @Query("SELECT o FROM Order o WHERE o.id IN :ids ORDER BY o.createDate DESC, o.id DESC")

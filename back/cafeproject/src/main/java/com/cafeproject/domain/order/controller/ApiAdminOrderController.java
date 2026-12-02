@@ -1,5 +1,6 @@
 package com.cafeproject.domain.order.controller;
 
+import com.cafeproject.domain.order.dto.AdminOrderSearchType;
 import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.OrderStatus;
@@ -33,19 +34,22 @@ public class ApiAdminOrderController {
 //        );
 //    }
 
-    //관리자 주문 목록 조회(페이징)
+    //관리자 주문 목록 조회(페이징 + 검색)
     @GetMapping
     @Operation(summary = "다건 조회 페이징")
     public RsData<PageDto<OrderResponse>> getItems(
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) LocalDate deliveryDate,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
-    ){
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+
+            @RequestParam(required = false) AdminOrderSearchType searchType,
+            @RequestParam(required = false) String keyword
+            ){
         return new RsData<>(
                 HttpStatus.OK,
                 "주문 목록 조회 성공",
-                orderService.getAdminOrders(status, deliveryDate, page, size)
+                orderService.getAdminOrders(status, deliveryDate, page, size, searchType, keyword)
         );
     }
 

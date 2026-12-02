@@ -1,6 +1,8 @@
 package com.cafeproject.domain.order.service;
 
+import com.cafeproject.domain.order.dto.AdminOrderSearchType;
 import com.cafeproject.domain.order.dto.OrderCreateRequest;
+import com.cafeproject.global.globalExceptionHandler.CommonError;
 import com.cafeproject.global.rsData.PageDto;
 import com.cafeproject.domain.order.dto.OrderResponse;
 import com.cafeproject.domain.order.entity.Order;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -120,8 +123,25 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageDto<OrderResponse> getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size) {
-        Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size));
+    public PageDto<OrderResponse> getAdminOrders(OrderStatus status, LocalDate deliveryDate, int page, int size, AdminOrderSearchType searchType, String keyword) {
+        String trimmed = keyword == null ? "" : keyword.trim();
+        if(!trimmed.isEmpty() && searchType == null) {
+            throw new BusinessException(CommonError.MISSING_PARAMETER);
+        }
+
+        String pattern = trimmed.isEmpty() ? null
+                : "%" + escapeLike(trimmed.toLowerCase(Locale.ROOT)) + "%";
+
+        String email = null, productName = null, zipcode = null;
+        if(pattern != null){
+            switch (searchType) {
+                case EMAIL -> email = pattern;
+                case PRODUCT_NAME -> productName = pattern;
+                case ZIPCODE -> zipcode = pattern;
+            }
+        }
+
+        Page<Long> idPage = orderRepository.findAdminOrderIds(status, deliveryDate, PageRequest.of(page, size), email, productName, zipcode);
 
         List<OrderResponse> list = idPage.isEmpty() ? List.of()
                 : orderRepository.findWithItemsByIdIn(idPage.getContent())
@@ -130,5 +150,11 @@ public class OrderService {
                     .toList();
 
         return PageDto.from(new PageImpl<>(list, idPage.getPageable(), idPage.getTotalElements()));
+    }
+    private static String escapeLike(String str) {
+        return str
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 }

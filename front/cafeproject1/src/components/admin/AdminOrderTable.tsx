@@ -1,7 +1,14 @@
 import Link from "next/link";
 import Pagination from "@/components/Pagination";
 import { ApiError } from "@/lib/api/client";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZES, getAdminOrders, type AdminOrderFilter } from "@/lib/api/adminOrder";
+import {
+  DEFAULT_PAGE_SIZE,
+  PAGE_SIZES,
+  SEARCH_TYPE_LABEL,
+  getAdminOrders,
+  type AdminOrderFilter,
+  type AdminOrderSearchType,
+} from "@/lib/api/adminOrder";
 import { parsePage } from "@/lib/pagination";
 import { ORDER_STATUS_LABEL, type Order, type OrderStatus } from "@/types/order";
 import type { PageDto } from "@/types/page";
@@ -30,11 +37,22 @@ function parseDate(value: SearchParam): string | undefined {
   return !isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : undefined;
 }
 
+// 모르는 검색 기준이거나 검색어가 비면 검색 없음
+function parseSearch(type: SearchParam, keyword: SearchParam): Pick<AdminOrderFilter, "searchType" | "keyword"> {
+  const trimmed = typeof keyword === "string" ? keyword.trim() : "";
+  if (!trimmed || typeof type !== "string" || !(type in SEARCH_TYPE_LABEL)) return {};
+  return { searchType: type as AdminOrderSearchType, keyword: trimmed };
+}
+
 // 필터·크기를 유지한 페이지 주소. 정리된 값만 넣어 URL의 잘못된 값이 링크로 퍼지지 않게 한다
 function pageHref(filter: AdminOrderFilter, size: number, page: number): string {
   const query = new URLSearchParams();
   if (filter.status) query.set("status", filter.status);
   if (filter.deliveryDate) query.set("deliveryDate", filter.deliveryDate);
+  if (filter.searchType && filter.keyword) {
+    query.set("searchType", filter.searchType);
+    query.set("keyword", filter.keyword);
+  }
   if (size !== DEFAULT_PAGE_SIZE) query.set("size", String(size));
   if (page > 1) query.set("page", String(page));
   const qs = query.toString();
@@ -49,8 +67,12 @@ export default async function AdminOrderTable({ searchParams }: Props) {
   const params = await searchParams;
   const page = parsePage(params.page);
   const size = parseSize(params.size);
-  const filter: AdminOrderFilter = { status: parseStatus(params.status), deliveryDate: parseDate(params.deliveryDate) };
-  const filtered = Boolean(filter.status || filter.deliveryDate);
+  const filter: AdminOrderFilter = {
+    status: parseStatus(params.status),
+    deliveryDate: parseDate(params.deliveryDate),
+    ...parseSearch(params.searchType, params.keyword),
+  };
+  const filtered = Boolean(filter.status || filter.deliveryDate || filter.keyword);
 
   let result: PageDto<Order> | null = null;
   let error: string | null = null;
@@ -62,7 +84,12 @@ export default async function AdminOrderTable({ searchParams }: Props) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <AdminOrderFilterBar status={filter.status} deliveryDate={filter.deliveryDate} />
+      <AdminOrderFilterBar
+        status={filter.status}
+        deliveryDate={filter.deliveryDate}
+        searchType={filter.searchType}
+        keyword={filter.keyword}
+      />
       {error || !result ? (
         <p role="alert" className="rounded-md bg-red-50 p-4 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
           {error}

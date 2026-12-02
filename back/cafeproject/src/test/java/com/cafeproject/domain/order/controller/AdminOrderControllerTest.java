@@ -103,7 +103,7 @@ public class AdminOrderControllerTest {
                 )
                 .andDo(print());
 
-        List<OrderResponse> orders = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> orders = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         resultActions
                 .andExpect(handler().handlerType(ApiAdminOrderController.class))
@@ -135,7 +135,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 단건조회")
     void t2() throws Exception {
-        OrderResponse order = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse order = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         long id = order.orderId();
 
         ResultActions resultActions = mockMvc
@@ -194,7 +194,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, ORDERED → PREPARING")
     void t4() throws Exception {
-        OrderResponse before = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse before = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         long id = before.orderId();
 
         ResultActions resultActions = mockMvc
@@ -228,7 +228,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 단계 건너뛸 시(ORDERED → SHIPPING) 409")
     void t5() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -280,7 +280,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 상태 누락 400")
     void t7() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -302,7 +302,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 상태변경, 없는 값 400")
     void t8() throws Exception {
-        long id = orderService.getAdminOrders(null, null, 0, 20).content().getFirst().orderId();
+        long id = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst().orderId();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -399,7 +399,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, status 필터")
     void t16() throws Exception {
-        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20).content().getFirst();
+        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
         orderService.changeStatus(latest.orderId(), OrderStatus.PREPARING);
 
         ResultActions resultActions = mockMvc
@@ -477,7 +477,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, size=1이면 첫 페이지에 최신 주문 1건")
     void t20() throws Exception {
-        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -500,7 +500,7 @@ public class AdminOrderControllerTest {
     @Test
     @DisplayName("관리자 주문 다건조회, 두 번째 페이지에는 그다음 주문")
     void t21() throws Exception {
-        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20).content();
+        List<OrderResponse> all = orderService.getAdminOrders(null, null, 0, 20, null, null).content();
 
         ResultActions resultActions = mockMvc
                 .perform(
@@ -535,5 +535,200 @@ public class AdminOrderControllerTest {
                 .andExpect(jsonPath("$.data.page").value(5))
                 .andExpect(jsonPath("$.data.totalElements").value(2))
                 .andExpect(jsonPath("$.data.totalPages").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 이메일 부분 일치, 대소문자 무시")
+    void t23() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "EMAIL")
+                                .param("keyword", " USER1@ ")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("user1@test.com"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 상품명 부분 일치")
+    void t24() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "PRODUCT_NAME")
+                                .param("keyword", "예가체프")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("user1@test.com"))
+                .andExpect(jsonPath("$.data.content[0].items.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 상품 여러 개가 걸린 주문도 한 번만 나오는지 확인")
+    void t25() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "PRODUCT_NAME")
+                                .param("keyword", "프")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content.length()").value(2))
+                .andExpect(jsonPath("$.data.content[*].email",
+                        Matchers.containsInAnyOrder("user1@test.com", "user2@test.com")));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 우편번호 부분 일치")
+    void t26() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "ZIPCODE")
+                                .param("keyword", "0404")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].zipcode").value("04044"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 일치하는 주문이 없으면 빈 페이지")
+    void t27() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "EMAIL")
+                                .param("keyword", "nobody")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(0))
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 이스케이프 문자")
+    void t28() throws Exception {
+        mockMvc.perform(get("/api/admin/orders").param("searchType", "EMAIL").param("keyword", "user_"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+
+        mockMvc.perform(get("/api/admin/orders").param("searchType", "EMAIL").param("keyword", "%"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(0));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 배송일 필터와 함께 걸기")
+    void t29() throws Exception {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "PRODUCT_NAME")
+                                .param("keyword", "수프리모")
+                                .param("deliveryDate", tomorrow.toString())
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("user2@test.com"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 상태 필터와 함께 걸기")
+    void t30() throws Exception {
+        OrderResponse latest = orderService.getAdminOrders(null, null, 0, 20, null, null).content().getFirst();
+        orderService.changeStatus(latest.orderId(), OrderStatus.PREPARING);
+
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "EMAIL")
+                                .param("keyword", "test.com")
+                                .param("status", "PREPARING")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].orderId").value(latest.orderId()));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 페이지를 나눠도 검색 결과 기준 유지")
+    void t31() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "PRODUCT_NAME")
+                                .param("keyword", "프")
+                                .param("page", "0")
+                                .param("size", "1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.totalPages").value(2));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 400, keyword만 있고 searchType이 없음")
+    void t32() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("keyword", "user1")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("6"));
+    }
+
+    @Test
+    @DisplayName("관리자 주문 검색, 400, 존재하지 않는 searchType")
+    void t33() throws Exception {
+        ResultActions resultActions = mockMvc
+                .perform(
+                        get("/api/admin/orders")
+                                .param("searchType", "ADDRESS")
+                                .param("keyword", "서울")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().methodName("getItems"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("5"));
     }
 }
