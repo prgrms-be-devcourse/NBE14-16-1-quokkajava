@@ -1,0 +1,84 @@
+# 쿼카카페 배포용 Docker Compose. 자세한 설명은 같은 폴더의 README.md.
+#
+# 서버(OCI)에서:  ./deploy/deploy.sh
+#
+# HTTPS 입구(Caddy)는 이 파일에 없다. 같은 서버의 chzzk 프로젝트가 띄운 Caddy가
+# 공용 네트워크 edge로 front·back에 연결해 준다(README.md "입구" 참고).
+name: cafe
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: cafe
+      MYSQL_USER: cafe
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env에 DB_PASSWORD가 필요합니다}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?.env에 MYSQL_ROOT_PASSWORD가 필요합니다}
+      TZ: Asia/Seoul
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    # DB는 내부 네트워크에만 둔다. 밖이나 다른 프로젝트에서는 닿지 않는다.
+    networks: [internal]
+    mem_limit: 1g
+    cpus: 0.75
+    pids_limit: 512
+
+  back:
+    build: ../back/cafeproject
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Caddy가 넘기는 X-Forwarded-Proto를 믿어서 https 주소를 만든다(Swagger 등).
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRING_OUTPUT_ANSI_ENABLED: never
+      TZ: Asia/Seoul
+    volumes:
+      # 관리자가 올린 상품 이미지(app.image.upload-dir = uploads/products)
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      internal: {}
+      edge:
+        aliases: [cafe-back]
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 512
+
+  front:
+    build:
+      context: ../front/cafeproject1
+      args:
+        NEXT_PUBLIC_API_BASE_URL: https://${DOMAIN:-cafe.haroobuzii.com}
+    restart: unless-stopped
+    # 서버 컴포넌트가 https://<DOMAIN>/api 를 부를 때 밖으로 돌아 나가지 않고
+    # 이 서버의 443(Caddy)으로 바로 가게 한다.
+    extra_hosts:
+      - "${DOMAIN:-cafe.haroobuzii.com}:host-gateway"
+    networks:
+      edge:
+        aliases: [cafe-front]
+    mem_limit: 768m
+    cpus: 0.75
+    pids_limit: 512
+
+networks:
+  internal: {}
+  # chzzk의 Caddy와 이 프로젝트의 front·back만 붙는 네트워크. chzzk 앱·DB는 붙지 않는다.
+  edge:
+    external: true
+    name: edge
+
+volumes:
+  db-data: {}
+  uploads: {}
