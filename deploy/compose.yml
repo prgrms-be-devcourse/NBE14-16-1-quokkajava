@@ -41,6 +41,9 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       SPRING_OUTPUT_ANSI_ENABLED: never
       TZ: Asia/Seoul
+      # 주문 알림 Discord Webhook (#222). 실제 주소는 deploy/.env에만 둔다(git 제외).
+      # 비어 있으면 알림만 건너뛰고 앱은 정상 동작한다.
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
     volumes:
       # 관리자가 올린 상품 이미지(app.image.upload-dir = uploads/products)
       - uploads:/app/uploads
